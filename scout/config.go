@@ -100,6 +100,9 @@ func (c *Config) fill() error {
 	if c.Rules.SitePoints == 0 {
 		c.Rules.SitePoints = d.SitePoints
 	}
+	if c.Rules.EditorVotes == 0 {
+		c.Rules.EditorVotes = d.EditorVotes
+	}
 	for _, s := range c.WeekendRuns {
 		if _, _, _, err := s.parse(); err != nil {
 			return err

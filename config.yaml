@@ -54,6 +54,9 @@ rules:
   price_error_min: 50
   fake_sale_margin: 0.10
   min_score: 25
+  # Deals from the editor-picked RSS feeds (DealNews, Ben's Bargains, DealCatcher, 9to5Toys) have
+  # no votes; they count as this many votes: 12 of 30 points, so highly voted deals still lead.
+  editor_pick_votes: 10
 
 report_hot_deals: 30   # hot deals listed on the report page
 digest_top: 3          # watch hits and hot deals named in the digest alert

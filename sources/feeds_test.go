@@ -19,6 +19,9 @@ const dealNewsRSS = `<?xml version="1.0" encoding="UTF-8"?>
 <guid>https://www.dealnews.com/22482037.html?iref=rss</guid><pubDate>Wed, 09 Dec 2026 14:50:16 -0500</pubDate>
 <dealnews:retailer>Walmart</dealnews:retailer><dealnews:category>Exercise Equipment</dealnews:category>
 <dealnews:dealType>deal</dealnews:dealType><dealnews:price currency="USD">120.00</dealnews:price></item>
+<item><title>REI Past Season Footwear Deals: Up to 70% off + free shipping w/ $100</title>
+<link>https://www.dealnews.com/REI-Footwear/22482000.html?iref=rss</link><guid>https://www.dealnews.com/22482000.html?iref=rss</guid>
+<dealnews:retailer>REI</dealnews:retailer><dealnews:dealType>sale</dealnews:dealType></item>
 </channel></rss>`
 
 const bensRSS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -103,7 +106,8 @@ func TestFeeds(t *testing.T) {
 		want []string
 	}{
 		{NewDealNews(), "/dealnews", []string{
-			"DealNews|22482037|CAP 150-lb. Rubber Hex Dumbbell Set for $120 + free shipping|120.00|190.00|Walmart|https://www.dealnews.com/CAP-Dumbbell-Set/22482037.html"}},
+			"DealNews|22482037|CAP 150-lb. Rubber Hex Dumbbell Set for $120 + free shipping|120.00|190.00|Walmart|https://www.dealnews.com/CAP-Dumbbell-Set/22482037.html",
+			"DealNews|22482000|REI Past Season Footwear Deals: Up to 70% off + free shipping w/ $100|0.00|0.00|REI|https://www.dealnews.com/REI-Footwear/22482000.html"}},
 		{NewBensBargains(), "/bens", []string{
 			"Ben's Bargains|1104542|Fsolis Book Nook Kit $30 at Amazon|30.00|0.00|Amazon|https://www.amazon.com/dp/B0CJ2S15WT",
 			"Ben's Bargains|1104540|Shark Handheld Vacuum $40 at Woot|40.00|0.00|Woot|https://home.woot.com/offers/shark-vacuum"}},
@@ -131,5 +135,15 @@ func TestFeedBreaks(t *testing.T) {
 	}
 	if got := Resolve(context.Background(), "https://example.com/not-short"); got != "https://example.com/not-short" {
 		t.Errorf("non-short links are left alone: %q", got)
+	}
+}
+
+func TestFeedDealsAreEditorPicks(t *testing.T) {
+	srv := feedServer(t)
+	f := NewDealCatcher()
+	f.URL = srv.URL + "/dealcatcher"
+	got, err := f.Fetch(context.Background())
+	if err != nil || len(got) == 0 || !got[0].EditorPick {
+		t.Errorf("feed deals should be editor picks: %v %+v", err, got)
 	}
 }

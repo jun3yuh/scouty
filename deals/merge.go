@@ -110,6 +110,7 @@ func combine(in []Deal, idx []int) Deal {
 		if m.Votes > d.Votes {
 			d.Votes = m.Votes
 		}
+		d.EditorPick = d.EditorPick || m.EditorPick
 		if d.URL == d.PageURL && m.URL != "" && m.URL != m.PageURL {
 			d.URL = m.URL // a real store link beats a deal-site page
 		}

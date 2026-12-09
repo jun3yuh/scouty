@@ -46,6 +46,7 @@ func (f Feed) Fetch(ctx context.Context) ([]deals.Deal, error) {
 		}
 		seen[d.ID] = true
 		d.Source = f.Label
+		d.EditorPick = true
 		if it.PublishedParsed != nil {
 			d.Posted = *it.PublishedParsed
 		}
@@ -96,6 +97,9 @@ func NewDealNews() Feed {
 			Store: ext(it, "dealnews", "retailer"), Category: ext(it, "dealnews", "category")}
 		if d.ID == "" {
 			d.ID = reDigits.FindString(it.Link)
+		}
+		if ext(it, "dealnews", "dealType") == "sale" {
+			return d, true // a store-wide sale ("Up to 70% off"): no single price or list price
 		}
 		d.Price = deals.ParseMoney(ext(it, "dealnews", "price"))
 		if d.Price <= 0 {

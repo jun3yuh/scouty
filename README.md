@@ -39,7 +39,7 @@ Slickdeals hides store links behind its own click tracker, which refuses bots. S
 Score is 0–100:
 
 - Real % off from the list price: up to 45 points.
-- Votes on deal sites: up to 30, full at 25 votes (Kramerbot's "super deal" bar).
+- Votes on deal sites: up to 30, full at 25 votes (Kramerbot's "super deal" bar). Deals from the editor-picked RSS feeds (DealNews, Ben's Bargains, DealCatcher, 9to5Toys) have no votes, so they count as 10 votes (12 points), like a modestly upvoted Slickdeals deal (`editor_pick_votes` in `config.yaml`).
 - Price history: 25 if this is the lowest price Scouty has seen in 90 days, 10 if it's never been seen, and −20 if it's more than 10% above the 90-day low. A "sale" priced above a recent low is flagged as a fake sale.
 - Likely price errors (≥85% off a $50+ list price, or "price error" in the title) get +10 and always show.
 - The same deal posted on several sites is merged into one entry that lists every site, and gets +8 per extra site (up to +16).

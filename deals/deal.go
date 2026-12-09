@@ -24,6 +24,8 @@ type Deal struct {
 	Category  string    `json:"category"` // the source's own category text
 	Posted    time.Time `json:"posted"`
 	Expired   bool      `json:"expired"`
+	// EditorPick: posted by a deal site's editors (the RSS feeds), which have no votes.
+	EditorPick bool `json:"editor_pick,omitempty"`
 
 	// Filled in by Scouty.
 	Key        string   `json:"key"`         // product key for price history
@@ -109,6 +111,7 @@ func PricesFromTitle(title string) (price, list float64) {
 var (
 	reDollarOff = regexp.MustCompile(`(?i)(?:\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+off\b|\bsave\s+\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?))`)
 	rePctOffN   = regexp.MustCompile(`(?i)\b([1-9][0-9]?)\s?%\s?off\b`)
+	reUpTo      = regexp.MustCompile(`(?i)\bup\s+to\s+[0-9]{1,2}\s?%`)
 )
 
 // ListFromText works out a list price from deal text when a feed has no list price field:
@@ -129,7 +132,7 @@ func ListFromText(price float64, text string, isTitle bool) float64 {
 			return math.Round((price+off)*100) / 100
 		}
 	}
-	if isTitle {
+	if isTitle && !reUpTo.MatchString(text) { // "up to 82% off" is a store-wide claim, not this price's discount
 		if m := rePctOffN.FindStringSubmatch(text); m != nil {
 			pct, _ := strconv.Atoi(m[1])
 			return math.Round(price/(1-float64(pct)/100)*100) / 100
@@ -192,10 +195,11 @@ type Rules struct {
 	FakeSaleMargin float64 `yaml:"fake_sale_margin"` // price this much above the 90-day low = not a real sale
 	MinScore       int     `yaml:"min_score"`        // hot deals below this are left off the report
 	SitePoints     int     `yaml:"site_points"`      // per extra site that posted the same deal (up to 2 extra)
+	EditorVotes    int     `yaml:"editor_pick_votes"` // votes an editor-picked deal counts as having
 }
 
 // DefaultRules is used for anything config.yaml leaves out.
-var DefaultRules = Rules{HotVotes: 25, PriceErrorPct: 0.70, PriceErrorMin: 40, FakeSaleMargin: 0.10, MinScore: 25, SitePoints: 8}
+var DefaultRules = Rules{HotVotes: 25, PriceErrorPct: 0.70, PriceErrorMin: 40, FakeSaleMargin: 0.10, MinScore: 25, SitePoints: 8, EditorVotes: 10}
 
 // Score fills PctOff, Lowest90, FakeSale, PriceError and Score. low90 is the lowest price
 // seen for d.Key in the 90 days before this run (0 = no history).
@@ -207,8 +211,12 @@ func Score(d *Deal, low90 float64, r Rules) {
 	pct := math.Min(d.PctOff, 0.8) / 0.8 * 45 // real % off: up to 45 points
 
 	votes := 0.0 // community votes: up to 30 points, full at HotVotes
-	if d.Votes > 0 && r.HotVotes > 0 {
-		votes = math.Min(float64(d.Votes)/float64(r.HotVotes), 1) * 30
+	v := d.Votes
+	if d.EditorPick && v < r.EditorVotes { // editors vouched for it: like a modestly upvoted deal
+		v = r.EditorVotes
+	}
+	if v > 0 && r.HotVotes > 0 {
+		votes = math.Min(float64(v)/float64(r.HotVotes), 1) * 30
 	}
 
 	hist := 0.0 // price history: up to 25 points

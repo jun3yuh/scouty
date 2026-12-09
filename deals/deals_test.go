@@ -159,6 +159,7 @@ func TestListFromText(t *testing.T) {
 		{63, "Magic Mouse 37% off (Best price ever)", true, 100},
 		{63, "37% off the list price", false, 0}, // percent only trusted in titles
 		{0, "$70 off", false, 0},
+		{100, "REI Past Season Deals: Up to 82% off + free shipping w/ $100", true, 0}, // seen live 2026-12-09
 	}
 	for _, c := range cases {
 		if got := ListFromText(c.price, c.text, c.title); got != c.want {
@@ -225,5 +226,27 @@ func TestMergeChattyTitle(t *testing.T) {
 	})
 	if len(out) != 2 || len(out[0].Sites) != 2 || out[0].Source != "DealNews" {
 		t.Errorf("got %d entries, first %+v", len(out), out[0])
+	}
+}
+
+func TestEditorPickCredit(t *testing.T) {
+	r := DefaultRules
+	none := Deal{Title: "x", Price: 50, ListPrice: 80}
+	editor := Deal{Title: "x", Price: 50, ListPrice: 80, EditorPick: true}
+	modest := Deal{Title: "x", Price: 50, ListPrice: 80, Votes: 10}
+	hot := Deal{Title: "x", Price: 50, ListPrice: 80, Votes: 40}
+	hotEditor := Deal{Title: "x", Price: 50, ListPrice: 80, Votes: 40, EditorPick: true}
+	for _, d := range []*Deal{&none, &editor, &modest, &hot, &hotEditor} {
+		Score(d, 0, r)
+	}
+	if editor.Score != modest.Score || editor.Score-none.Score != 12 {
+		t.Errorf("editor pick should equal 10 votes (+12): none %d editor %d modest %d", none.Score, editor.Score, modest.Score)
+	}
+	if hot.Score <= editor.Score || hotEditor.Score != hot.Score {
+		t.Errorf("highly voted deals must still lead: hot %d editor %d hotEditor %d", hot.Score, editor.Score, hotEditor.Score)
+	}
+	m := Merge([]Deal{{Source: "Slickdeals", ID: "1", Title: "Same Thing Deal", Price: 9, Votes: 2}, {Source: "DealNews", ID: "2", Title: "Same Thing Deal", Price: 9, EditorPick: true}})
+	if len(m) != 1 || !m[0].EditorPick || m[0].Votes != 2 {
+		t.Errorf("merge should keep the editor pick: %+v", m)
 	}
 }
