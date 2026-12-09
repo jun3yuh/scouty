@@ -46,6 +46,39 @@ Score is 0–100:
 
 There's no price cap. Deals outside the categories in `config.yaml` are left out.
 
+## Prices
+
+All sources share one price reader (`deals/deal.go`). When a feed has its own price field (DealNews, a Slickdeals thread page, eBay), that is used. Otherwise the price is the first dollar amount in the title that isn't skipped.
+
+**Skipped amounts:**
+
+- Discounts: an amount followed by "off" ("$100 off", "$15 Off").
+- Trade-in, credit, gift card or rewards amounts, when one of those words (trade, trade-in, credit, gift card, rewards) comes:
+  - within 3 words after the amount ("$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards"). Another dollar amount, a comma, "+", "plus" or "and" ends the check.
+  - or right before it, joined only by linking words: as much as, at least, up to, of, worth, valued at, a, an, bonus, free ("trade-in credit up to $800", "gift card worth $50"). "For" is not a linking word, because it often comes right before a real price.
+
+If nothing is left, the deal has no price. It still shows, but it gets no % off or price-history points.
+
+**List price** (used for the real % off), in this order:
+
+1. "was $X", "Reg. $X", "regularly $X", "MSRP $X" or "list $X".
+2. "($70 off)" in brackets: the price plus the discount.
+3. A percent right after the price ("$63 at 37% off", "$10 (23% off)"): the price divided by what's left, rounded to cents. A percent elsewhere in the title belongs to another item and is ignored.
+4. Another dollar amount in brackets, like "$79 ($109 - $30)".
+
+A list price at or below the price is dropped. 9to5Toys posts often cover several products, so for them "$P (Reg. $Y)" right after the deal's own price in the post wins, and only the title's own cues are used as a fallback. A "$X off" elsewhere in the post body is never used.
+
+**Real titles from the tests:**
+
+| Title | Price | List |
+|---|---|---|
+| They're back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip | $89 | $129 (from "AirPods 5 $89 (Reg. $129)" in the post) |
+| The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off) | $59 | $129 |
+| Refresh your Apple Magic Mouse while it's $63 at 37% off (Best price ever) | $63 | $100 |
+| Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more | none | none |
+| AirPods $169 + $20 Best Buy rewards | $169 | none |
+| trade-in credit for a $799 iPhone | $799 | none |
+
 ## Alerts
 
 Alerts go through notify-relay (`NTFY_SCOUTY_URL` in `~/.config/scouty/secrets.env`, mode 600) to the **Scouty** Bark group, never ntfy.sh. Each run sends one digest, and tapping it opens that run's report. During events, each new watch-list hit also gets its own alert, once. Digests sent between 22:00 and 08:00 arrive silently.
