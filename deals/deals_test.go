@@ -16,7 +16,16 @@ func TestPricesFromTitle(t *testing.T) {
 		// "$X off" is a discount, never the price (real titles, 2026-12-09).
 		{"They’re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip", 89, 0},
 		{"Back in-stock with holiday delivery: New Silver (RED) AirPods Max 2 at $100 off", 0, 0},
-		{"Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more", 100, 0}, // the next amount is store credit
+		// Trade-in, store credit, gift card or rewards: no price at all (real Galaxy Watch title).
+		{"Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more", 0, 0},
+		{"Pixel 11 Pro $899 with trade-in", 0, 0},
+		{"Nintendo Switch 2 bundle $449 + $50 gift card", 0, 0},
+		{"Best Buy: $25 in rewards on $100 purchase", 0, 0},
+		// "($X off)" adds to the price; "$P at N% off" / "$P (N% off)" divides (real 9to5Toys titles).
+		{"The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)", 59, 129},
+		{"Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)", 63, 100},
+		{"Drop Acer’s USB-C card reader in your tech bin for just $10 (23% off)", 10, 12.99},
+		{"12 Days of Gaming – Day 3: Deals from $3, SAROS at 57% off, more", 3, 0}, // the percent is another item's
 		{"Costco Members: Extra Savings on Select Apparel $15 Off when you Buy 3+ + Free S&H", 0, 0},
 		{"Apple Watch Series 12 all-time lows at $100 off starting to sell out, deals from $299", 299, 0},
 	}

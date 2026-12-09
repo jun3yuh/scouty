@@ -60,6 +60,10 @@ const toysRSS = `<?xml version="1.0" encoding="UTF-8"?>
 <link>https://9to5toys.com/2026/12/06/airpods-5/</link><category>Deals</category>
 <guid isPermaLink="false">https://9to5toys.com/?p=1250131</guid>
 <description>&lt;p&gt;Amazon has now dropped the AirPods 5 price even lower to $89 shipped.&lt;/p&gt;&lt;p&gt;This surprising price drop comes just after catching the wild $400 price drops on M5 MacBook Air, and all-time low pricing on the most affordable 13-inch M5 iPad Pro at $350 off.&lt;/p&gt;</description></item>
+<item><title>The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)</title>
+<link>https://9to5toys.com/2026/12/09/bose-micro/</link><category>Deals</category>
+<guid isPermaLink="false">https://9to5toys.com/?p=1250133</guid>
+<description>&lt;p&gt;Amazon is now offering the Bose SoundLink Micro at $59 shipped. Also check out the Sonos Era 100 at $50 off.&lt;/p&gt;</description></item>
 <item><title>Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more</title>
 <link>https://9to5toys.com/2026/12/09/galaxy-watch/</link><category>Deals</category>
 <guid isPermaLink="false">https://9to5toys.com/?p=1250132</guid>
@@ -127,14 +131,15 @@ func TestFeeds(t *testing.T) {
 		{NewDealCatcher(), "/dealcatcher", []string{
 			"DealCatcher|500392|GAMDIAS TALOS P1A E-ATX Mid-Tower Gaming PC Case $50.00|50.00|0.00|Woot|https://www.dealcatcher.com/deals/computers-office/peripherals/gamdias-talos-500392"}},
 		// The News post is skipped; the short link is resolved and cleaned. Real posts from
-		// 2026-12-09: "$X off" is never the price, and the list price comes only from
-		// "(Reg. $Y)" right after the deal's own price, never from another product's "$350
-		// off" or a title's "N% off" (so the Magic Mouse has no list price).
+		// 2026-12-09: "$X off" is never the price; trade-in/credit posts get no price; the list
+		// price is "(Reg. $Y)" right after the deal's own price, else the title's own "($70
+		// off)" or "$63 at 37% off", never another product's "$350 off" in the post body.
 		{New9to5Toys(), "/9to5", []string{
-			"9to5Toys|1250123|Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)|63.00|0.00|amazon.com|https://www.amazon.com/dp/B0DL72PK1P",
+			"9to5Toys|1250123|Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)|63.00|100.00|amazon.com|https://www.amazon.com/dp/B0DL72PK1P",
 			"9to5Toys|1250130|They’re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip|89.00|129.00||https://9to5toys.com/2026/12/09/airpods-back/",
 			"9to5Toys|1250131|Apple AirPods 5 with ANC now even lower at new $89 all-time low (Best price ever)|89.00|0.00||https://9to5toys.com/2026/12/06/airpods-5/",
-			"9to5Toys|1250132|Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more|100.00|0.00||https://9to5toys.com/2026/12/09/galaxy-watch/"}},
+			"9to5Toys|1250133|The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)|59.00|129.00||https://9to5toys.com/2026/12/09/bose-micro/",
+			"9to5Toys|1250132|Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more|0.00|0.00||https://9to5toys.com/2026/12/09/galaxy-watch/"}},
 	}
 	for _, c := range cases {
 		got := fetch(t, c.f, srv.URL+c.path)

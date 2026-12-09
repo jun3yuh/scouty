@@ -170,8 +170,11 @@ func New9to5Toys() Feed {
 		if u, err := url.Parse(d.URL); err == nil && d.URL != "" {
 			d.Store = strings.TrimPrefix(u.Hostname(), "www.")
 		}
-		d.Price, _ = deals.PricesFromTitle(d.Title)
-		d.ListPrice = regAfter(d.Price, d.Title+"\n"+text(it.Description))
+		var titleList float64
+		d.Price, titleList = deals.PricesFromTitle(d.Title)
+		if d.ListPrice = regAfter(d.Price, d.Title+"\n"+text(it.Description)); d.ListPrice == 0 {
+			d.ListPrice = titleList // only the title's own cues, never the post body's "$X off"
+		}
 		return d, true
 	}}
 }
