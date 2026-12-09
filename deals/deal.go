@@ -78,9 +78,10 @@ var (
 	reParen   = regexp.MustCompile(`\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)`)
 	rePctOff  = regexp.MustCompile(`([0-9]{1,2})\s?%\s?off`)
 	reOffNext = regexp.MustCompile(`(?i)^\s*off\b`)
-	// "w/ trade", "trade-in", "$100 store credit", "$50 gift card", "rewards": the amounts are
-	// trade-in values or credit, never what the item costs.
-	reNoPrice  = regexp.MustCompile(`(?i)\b(?:trade|trade-ins?|credit|gift\s?cards?|rewards?)\b`)
+	// An amount tied to a trade-in or credit, within 3 words and with no other $ amount or
+	// comma between: "$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards",
+	// "$50 gift card". It is a trade-in value or credit, never what the item costs.
+	reTiedNext = regexp.MustCompile(`(?i)^(?:\s+[^\s$,;]+){0,3}?\s+(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)\b`)
 	reParenOff = regexp.MustCompile(`(?i)\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+off\b`)
 	rePricePct = regexp.MustCompile(`(?i)^\s*(?:at\s+|\(\s*)([1-9][0-9]?)\s?%\s?off\b`)
 )
@@ -98,15 +99,12 @@ func ParseMoney(s string) float64 {
 // PricesFromTitle pulls the deal price (first $ amount not followed by "off": "$100 off"
 // is a discount, not a price) and, when the title names one, a higher list price:
 // "was $X" / "MSRP $X", "$59 ($70 off)" (list = price + 70), "$63 at 37% off" or
-// "$63 (37% off)" (list = price / 0.63), or "$79 ($109 - 30)". Titles about trade-ins,
-// store credit, gift cards or rewards get no price at all.
+// "$63 (37% off)" (list = price / 0.63), or "$79 ($109 - 30)". Amounts tied to a trade-in,
+// store credit, a gift card or rewards are skipped too; with nothing left, there is no price.
 func PricesFromTitle(title string) (price, list float64) {
-	if reNoPrice.MatchString(title) {
-		return 0, 0
-	}
 	after := ""
 	for _, m := range reMoney.FindAllStringSubmatchIndex(title, -1) {
-		if !reOffNext.MatchString(title[m[1]:]) {
+		if rest := title[m[1]:]; !reOffNext.MatchString(rest) && !reTiedNext.MatchString(rest) {
 			price, after = ParseMoney(title[m[0]:m[1]]), title[m[1]:]
 			break
 		}

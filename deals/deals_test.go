@@ -16,11 +16,14 @@ func TestPricesFromTitle(t *testing.T) {
 		// "$X off" is a discount, never the price (real titles, 2026-12-09).
 		{"They’re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip", 89, 0},
 		{"Back in-stock with holiday delivery: New Silver (RED) AirPods Max 2 at $100 off", 0, 0},
-		// Trade-in, store credit, gift card or rewards: no price at all (real Galaxy Watch title).
+		// Amounts tied to a trade-in, credit, gift card or rewards are skipped; nothing left = no
+		// price (real Galaxy Watch title). Any other amount in the title still counts.
 		{"Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more", 0, 0},
 		{"Pixel 11 Pro $899 with trade-in", 0, 0},
-		{"Nintendo Switch 2 bundle $449 + $50 gift card", 0, 0},
-		{"Best Buy: $25 in rewards on $100 purchase", 0, 0},
+		{"$100 credit with Galaxy Tab S11 preorder", 0, 0},
+		{"AirPods $169 + $20 Best Buy rewards", 169, 0},
+		{"Nintendo Switch 2 bundle $449 + $50 gift card", 449, 0},
+		{"Get a $50 Amazon gift card with Kindle Scribe at $399", 399, 0},
 		// "($X off)" adds to the price; "$P at N% off" / "$P (N% off)" divides (real 9to5Toys titles).
 		{"The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)", 59, 129},
 		{"Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)", 63, 100},

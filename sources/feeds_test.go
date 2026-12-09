@@ -131,7 +131,7 @@ func TestFeeds(t *testing.T) {
 		{NewDealCatcher(), "/dealcatcher", []string{
 			"DealCatcher|500392|GAMDIAS TALOS P1A E-ATX Mid-Tower Gaming PC Case $50.00|50.00|0.00|Woot|https://www.dealcatcher.com/deals/computers-office/peripherals/gamdias-talos-500392"}},
 		// The News post is skipped; the short link is resolved and cleaned. Real posts from
-		// 2026-12-09: "$X off" is never the price; trade-in/credit posts get no price; the list
+		// 2026-12-09: "$X off" is never the price; trade-in/credit amounts are skipped; the list
 		// price is "(Reg. $Y)" right after the deal's own price, else the title's own "($70
 		// off)" or "$63 at 37% off", never another product's "$350 off" in the post body.
 		{New9to5Toys(), "/9to5", []string{
