@@ -3,6 +3,7 @@
 package web
 
 import (
+	"encoding/json"
 	"context"
 	"embed"
 	"fmt"
@@ -58,6 +59,7 @@ func (w *Server) Handler() http.Handler {
 	m.HandleFunc("POST /deal", w.dealPost)
 	m.HandleFunc("GET /events", w.events)
 	m.HandleFunc("POST /run", w.runNow)
+	m.HandleFunc("GET /api/stats", w.stats)
 	m.HandleFunc("GET /healthz", func(rw http.ResponseWriter, _ *http.Request) { fmt.Fprint(rw, "ok") })
 	return sameOrigin(m)
 }
@@ -98,6 +100,24 @@ func (w *Server) latest(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.showReport(rw, r, id)
+}
+
+// stats is a small JSON summary of the latest run, for the Homepage tile: when it ran and
+// how many deals it kept (watch-list hits + hot deals).
+func (w *Server) stats(rw http.ResponseWriter, r *http.Request) {
+	out := map[string]any{"report": 0, "last_run": "never", "deals": 0, "watch_hits": 0, "hot": 0}
+	if id := w.S.Store.LatestID(); id > 0 {
+		if rep, err := w.S.Store.Report(id); err == nil {
+			out["report"] = rep.ID
+			out["last_run"] = rep.Started.In(w.S.Cfg.Loc()).Format("Mon 3:04 PM")
+			out["deals"] = len(rep.WatchHits) + len(rep.Hot)
+			out["watch_hits"] = len(rep.WatchHits)
+			out["hot"] = len(rep.Hot)
+		}
+	}
+	rw.Header().Set("Content-Type", "application/json")
+	rw.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(rw).Encode(out)
 }
 
 func (w *Server) report(rw http.ResponseWriter, r *http.Request) {

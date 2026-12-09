@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -185,5 +186,27 @@ func TestMergedDealOnPage(t *testing.T) {
 	post(t, srv.URL+"/watch", url.Values{"action": {"unhide"}, "key": {d.Keys[1]}}, "")
 	if len(w.S.Store.Hidden()) != 0 {
 		t.Errorf("unmute should clear every site's key: %v", w.S.Store.Hidden())
+	}
+}
+
+func TestStats(t *testing.T) {
+	w, srv := setup(t)
+	if code, body := get(t, srv.URL+"/api/stats"); code != 200 || !strings.Contains(body, `"last_run":"never"`) || !strings.Contains(body, `"deals":0`) {
+		t.Errorf("empty stats: %d %s", code, body)
+	}
+	at := time.Date(2026, 12, 9, 20, 31, 0, 0, time.UTC) // 3:31 PM in New York
+	rep := &store.Report{Started: at, Kind: "test", WatchHits: []deals.Deal{{ID: "1", Title: "a"}},
+		Hot: []deals.Deal{{ID: "2", Title: "b"}, {ID: "3", Title: "c"}}}
+	w.S.Store.SaveReport(rep, "x")
+	code, body := get(t, srv.URL+"/api/stats")
+	var got map[string]any
+	if err := json.Unmarshal([]byte(body), &got); code != 200 || err != nil {
+		t.Fatalf("stats: %d %v %s", code, err, body)
+	}
+	want := map[string]any{"report": 1.0, "last_run": "Wed 3:31 PM", "deals": 3.0, "watch_hits": 1.0, "hot": 2.0}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s: got %v want %v", k, got[k], v)
+		}
 	}
 }
