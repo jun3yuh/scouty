@@ -51,6 +51,19 @@ const toysRSS = `<?xml version="1.0" encoding="UTF-8"?>
 <link>https://9to5toys.com/2026/12/09/magic-mouse/</link><category>Deals</category>
 <guid isPermaLink="false">https://9to5toys.com/?p=1250123</guid><pubDate>Wed, 09 Dec 2026 18:55:57 +0000</pubDate>
 <description>&lt;a href="https://9to5toys.com/2026/12/09/magic-mouse/#more"&gt;more&lt;/a&gt; &lt;a href="SRV/short/abc"&gt;Amazon&lt;/a&gt;</description></item>
+<item><title>They&#8217;re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low &#8211; Holiday shipping starting to slip</title>
+<link>https://9to5toys.com/2026/12/09/airpods-back/</link><category>Deals</category>
+<guid isPermaLink="false">https://9to5toys.com/?p=1250130</guid>
+<description>&lt;p&gt;Amazon has now brought back the wild $100 price drop on AirPods Pro 3 and all-time low pricing on AirPods 5 at just $89.&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;AirPods 5 $89 (Reg. $129) &#8211; Best price ever&lt;/li&gt;&lt;li&gt;AirPods Pro 3 $149 (Reg. $249) &#8211; $100 off!&lt;/li&gt;&lt;li&gt;AirPods Max 2 Silver (RED) $450 (Reg. $500) &#8211; All-time low&lt;/li&gt;&lt;/ul&gt;</description></item>
+<item><title>Apple AirPods 5 with ANC now even lower at new $89 all-time low (Best price ever)</title>
+<link>https://9to5toys.com/2026/12/06/airpods-5/</link><category>Deals</category>
+<guid isPermaLink="false">https://9to5toys.com/?p=1250131</guid>
+<description>&lt;p&gt;Amazon has now dropped the AirPods 5 price even lower to $89 shipped.&lt;/p&gt;&lt;p&gt;This surprising price drop comes just after catching the wild $400 price drops on M5 MacBook Air, and all-time low pricing on the most affordable 13-inch M5 iPad Pro at $350 off.&lt;/p&gt;</description></item>
+<item><title>Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more</title>
+<link>https://9to5toys.com/2026/12/09/galaxy-watch/</link><category>Deals</category>
+<guid isPermaLink="false">https://9to5toys.com/?p=1250132</guid>
+<description>&lt;p&gt;Everyone can score at least $50 in instant store credit with Galaxy Watch 9 and $100 with Galaxy Watch Ultra 2 right now.&lt;/p&gt;</description></item>
 <item><title>Apple announces a new thing</title><link>https://9to5toys.com/2026/12/09/news/</link><category>News</category>
 <guid isPermaLink="false">https://9to5toys.com/?p=1250124</guid></item>
 </channel></rss>`
@@ -113,8 +126,15 @@ func TestFeeds(t *testing.T) {
 			"Ben's Bargains|1104540|Shark Handheld Vacuum $40 at Woot|40.00|0.00|Woot|https://home.woot.com/offers/shark-vacuum"}},
 		{NewDealCatcher(), "/dealcatcher", []string{
 			"DealCatcher|500392|GAMDIAS TALOS P1A E-ATX Mid-Tower Gaming PC Case $50.00|50.00|0.00|Woot|https://www.dealcatcher.com/deals/computers-office/peripherals/gamdias-talos-500392"}},
-		{New9to5Toys(), "/9to5", []string{ // the News post is skipped; the short link is resolved and cleaned
-			"9to5Toys|1250123|Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)|63.00|100.00|amazon.com|https://www.amazon.com/dp/B0DL72PK1P"}},
+		// The News post is skipped; the short link is resolved and cleaned. Real posts from
+		// 2026-12-09: "$X off" is never the price, and the list price comes only from
+		// "(Reg. $Y)" right after the deal's own price, never from another product's "$350
+		// off" or a title's "N% off" (so the Magic Mouse has no list price).
+		{New9to5Toys(), "/9to5", []string{
+			"9to5Toys|1250123|Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)|63.00|0.00|amazon.com|https://www.amazon.com/dp/B0DL72PK1P",
+			"9to5Toys|1250130|They’re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip|89.00|129.00||https://9to5toys.com/2026/12/09/airpods-back/",
+			"9to5Toys|1250131|Apple AirPods 5 with ANC now even lower at new $89 all-time low (Best price ever)|89.00|0.00||https://9to5toys.com/2026/12/06/airpods-5/",
+			"9to5Toys|1250132|Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more|100.00|0.00||https://9to5toys.com/2026/12/09/galaxy-watch/"}},
 	}
 	for _, c := range cases {
 		got := fetch(t, c.f, srv.URL+c.path)

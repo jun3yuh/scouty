@@ -77,6 +77,7 @@ var (
 	reListCue = regexp.MustCompile(`(?i)(?:was|reg\.?|regularly|msrp|list(?: price)?|orig(?:inal)?)\s*:?\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)`)
 	reParen   = regexp.MustCompile(`\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)`)
 	rePctOff  = regexp.MustCompile(`([0-9]{1,2})\s?%\s?off`)
+	reOffNext = regexp.MustCompile(`(?i)^\s*off\b`)
 )
 
 // ParseMoney turns "$1,299.99" / "1299.99" into 1299.99 (0 if none).
@@ -89,14 +90,19 @@ func ParseMoney(s string) float64 {
 	return f
 }
 
-// PricesFromTitle pulls the deal price (first $ amount) and, when the title names one,
-// a higher list price ("was $X", "MSRP $X", or "$79 ($109 - 30)").
+// PricesFromTitle pulls the deal price (first $ amount not followed by "off": "$100 off"
+// is a discount, not a price) and, when the title names one, a higher list price
+// ("was $X", "MSRP $X", or "$79 ($109 - 30)").
 func PricesFromTitle(title string) (price, list float64) {
-	m := reMoney.FindStringSubmatch(title)
-	if m == nil {
+	for _, m := range reMoney.FindAllStringSubmatchIndex(title, -1) {
+		if !reOffNext.MatchString(title[m[1]:]) {
+			price = ParseMoney(title[m[0]:m[1]])
+			break
+		}
+	}
+	if price == 0 {
 		return 0, 0
 	}
-	price = ParseMoney(m[1] + m[2])
 	if l := reListCue.FindStringSubmatch(title); l != nil {
 		list = ParseMoney(l[1])
 	} else if l := reParen.FindStringSubmatch(title); l != nil {

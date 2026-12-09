@@ -13,6 +13,12 @@ func TestPricesFromTitle(t *testing.T) {
 		{"LG 27\" monitor $1,099 MSRP $1,499", 1099, 1499},
 		{"Free game this week", 0, 0},
 		{"Thing $50 ($40 coupon)", 50, 0}, // paren amount lower than price is not a list price
+		// "$X off" is a discount, never the price (real titles, 2026-12-09).
+		{"They’re back! AirPods Pro 3 at $100 off, AirPods 5 at $89 low – Holiday shipping starting to slip", 89, 0},
+		{"Back in-stock with holiday delivery: New Silver (RED) AirPods Max 2 at $100 off", 0, 0},
+		{"Galaxy Watch 9/Ultra 2: Up to $250 off w/ trade, $100 store credit, more", 100, 0}, // the next amount is store credit
+		{"Costco Members: Extra Savings on Select Apparel $15 Off when you Buy 3+ + Free S&H", 0, 0},
+		{"Apple Watch Series 12 all-time lows at $100 off starting to sell out, deals from $299", 299, 0},
 	}
 	for _, c := range cases {
 		p, l := PricesFromTitle(c.title)

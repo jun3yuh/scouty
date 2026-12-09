@@ -170,14 +170,29 @@ func New9to5Toys() Feed {
 		if u, err := url.Parse(d.URL); err == nil && d.URL != "" {
 			d.Store = strings.TrimPrefix(u.Hostname(), "www.")
 		}
-		d.Price, d.ListPrice = deals.PricesFromTitle(d.Title)
-		if d.ListPrice == 0 {
-			if d.ListPrice = deals.ListFromText(d.Price, d.Title, true); d.ListPrice == 0 {
-				d.ListPrice = deals.ListFromText(d.Price, text(it.Description), false)
-			}
-		}
+		d.Price, _ = deals.PricesFromTitle(d.Title)
+		d.ListPrice = regAfter(d.Price, d.Title+"\n"+text(it.Description))
 		return d, true
 	}}
+}
+
+var reRegAfter = regexp.MustCompile(`(?i)\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*\(\s*reg\.?\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*\)`)
+
+// regAfter is the list price from "$P (Reg. $Y)" where $P is the deal's own price; 0 if the
+// post has none. 9to5Toys round-ups list several products, so any other "$X off" or
+// "was $X" in the post may belong to a different product.
+func regAfter(price float64, s string) float64 {
+	if price <= 0 {
+		return 0
+	}
+	for _, m := range reRegAfter.FindAllStringSubmatch(s, -1) {
+		if deals.ParseMoney(m[1]) == price {
+			if l := deals.ParseMoney(m[2]); l > price {
+				return l
+			}
+		}
+	}
+	return 0
 }
 
 // storeLink is the first link in a post that leaves the deal site, cleaned of affiliate
