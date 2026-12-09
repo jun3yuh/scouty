@@ -78,13 +78,14 @@ var (
 	reParen   = regexp.MustCompile(`\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)`)
 	rePctOff  = regexp.MustCompile(`([0-9]{1,2})\s?%\s?off`)
 	reOffNext = regexp.MustCompile(`(?i)^\s*off\b`)
-	// An amount tied to a trade-in or credit, within 3 words and with no other $ amount or
-	// comma between: "$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards",
+	// An amount tied to a trade-in or credit, within 3 words and with no other $ amount,
+	// comma or "+" between: "$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards",
 	// "$50 gift card". It is a trade-in value or credit, never what the item costs.
-	// Or the word comes right before it, joined only by "up to", "of", "worth", "for" or
-	// "at least": "trade-in credit up to $800", "gift card worth $50".
-	reTiedPrev = regexp.MustCompile(`(?i)\b(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)(?:\s+(?:up\s+to|of|worth|for|at\s+least))*\s+$`)
-	reTiedNext = regexp.MustCompile(`(?i)^(?:\s+[^\s$,;]+){0,3}?\s+(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)\b`)
+	// Or the word comes right before it, joined only by linking words ("as much as", "at
+	// least", "up to", "of", "worth", "for", "valued at", "a", "an", "bonus", "free"):
+	// "trade-in credit up to $800", "gift card worth $50", "rewards a bonus $20".
+	reTiedPrev = regexp.MustCompile(`(?i)\b(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)(?:\s+(?:as\s+much\s+as|at\s+least|up\s+to|of|worth|for|valued\s+at|an?|bonus|free))*\s+$`)
+	reTiedNext = regexp.MustCompile(`(?i)^(?:\s+[^\s$,;+]+){0,3}?\s+(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)\b`)
 	reParenOff = regexp.MustCompile(`(?i)\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+off\b`)
 	rePricePct = regexp.MustCompile(`(?i)^\s*(?:at\s+|\(\s*)([1-9][0-9]?)\s?%\s?off\b`)
 )

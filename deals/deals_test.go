@@ -30,6 +30,14 @@ func TestPricesFromTitle(t *testing.T) {
 		{"Kindle Scribe with gift card worth $50 at $399", 399, 0},
 		{"Trade-in deal: iPhone 16 $699", 699, 0},
 		{"gift card of at least $25 with iPad $299", 299, 0},
+		{"Galaxy S26 Ultra preorders: trade-in credit as much as $900", 0, 0},
+		{"Free Disney+ gift card valued at $100 with select Roku TVs", 0, 0},
+		{"Apple Store gift card a $100 value with Mac purchase", 0, 0},
+		{"Sam's Club Plus membership plus gift card an $80 value", 0, 0},
+		{"Apple Store gift card bonus $100 with Mac Studio", 0, 0},
+		{"Galaxy Buds 4 preorder: Samsung credit free $50 included", 0, 0},
+		// Linking words chain, and a normal price elsewhere in the title is kept.
+		{"Galaxy Z Fold 8 $1,799 + trade-in credit as much as $1,000 and Best Buy rewards a bonus $20", 1799, 0},
 		// "($X off)" adds to the price; "$P at N% off" / "$P (N% off)" divides (real 9to5Toys titles).
 		{"The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)", 59, 129},
 		{"Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)", 63, 100},
