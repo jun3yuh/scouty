@@ -10,6 +10,14 @@ Port 8106, on the Tailscale hostname or the LAN IP set in `.env`.
 
 It binds only to the addresses in `.env` (`BIND_HOSTS`: localhost, LAN and Tailscale IPs; copy `env.example` to start) on port 8106 (host networking, never 0.0.0.0, no port forwards). The page lists watch-list hits first, then hot deals, then source health. Each deal shows its price, the list price, the real % off, votes, its 90-day low before this run, and flags for likely price errors and fake sales. Each deal has **Open**, **Mute** and **Bought** buttons. Tabs: Past reports, Watch list (edit, mute, mark bought, undo mutes) and Events.
 
+`GET /api/stats` returns a small JSON summary of the latest run, for the Homepage tile:
+
+```json
+{"report": 10, "last_run": "Wed 3:59 PM", "deals": 33, "watch_hits": 3, "hot": 30}
+```
+
+`deals` is the number of deals kept (watch-list hits plus hot deals), and `last_run` is in Scouty's timezone. Before the first run it returns `"last_run": "never"` with zeros. `GET /healthz` returns `ok`.
+
 ## Editing
 
 - **Watch list:** use the Watch list tab, or edit `data/watchlist.yaml`. It's re-read every run, so no restart. On first start it's copied from `watchlist.default.yaml`.
