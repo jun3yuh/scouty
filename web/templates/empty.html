@@ -1,0 +1,6 @@
+{{template "head" .}}
+<div class="card empty">
+  <p>No reports yet. Scouty runs Friday evening and Saturday morning, and every few hours during sale events.</p>
+  <form method="post" action="/run"><button class="primary" {{if .Running}}disabled{{end}}>Run now</button></form>
+</div>
+{{template "foot" .}}

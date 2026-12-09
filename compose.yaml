@@ -1,0 +1,36 @@
+name: scouty
+
+services:
+  scouty:
+    build: .
+    image: scouty:local
+    container_name: scouty
+    restart: unless-stopped
+    # Host networking so Scouty binds ONLY localhost, the LAN and Tailscale addresses
+    # (never 0.0.0.0), and reaches notify-relay on 127.0.0.1:8104. No port publishing.
+    network_mode: host
+    environment:
+      PORT: "8106"
+      # From .env (gitignored; see env.example).
+      BIND_HOSTS: ${BIND_HOSTS:?set BIND_HOSTS in .env}
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      TZ: America/New_York
+      DATA: /data
+      CONFIG: /app/repo/config.yaml
+      EVENTS: /app/repo/events.yaml
+      WATCH_SEED: /app/watchlist.default.yaml
+      SECRETS: /run/secrets/scouty.env
+    volumes:
+      - ./data:/data                      # SQLite + the live watch list (gitignored)
+      # The repo folder read-only, for config.yaml and events.yaml (a folder mount, so edits
+      # that replace the file still show up; events.yaml is re-read every minute).
+      - .:/app/repo:ro
+      # Scouty's notify-relay name and optional Reddit app key. Read-only; never in the image or repo.
+      - /home/june/.config/scouty/secrets.env:/run/secrets/scouty.env:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "3" }

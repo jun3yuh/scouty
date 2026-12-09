@@ -1,0 +1,15 @@
+{{template "head" .}}
+{{if .Active}}<div class="flash">On now: <b>{{.Active}}</b>. Scouty checks every {{.Every}} hours and sends watch-list hits right away.</div>{{end}}
+{{if .Err}}<div class="flash banner"><b>Calendar file problem:</b> {{.Err}}</div>{{end}}
+<h2>Schedule</h2>
+<div class="card">
+  <div>Weekends: {{range $i, $s := .Weekend}}{{if $i}}, {{end}}{{$s.Day}} {{$s.Time}}{{end}} <span class="meta">({{.TZ}})</span></div>
+  <div>During sale events: every {{.Every}} hours.</div>
+</div>
+<h2>Upcoming sale events</h2>
+<div class="card"><ul class="plain">
+{{range .Events}}<li><b>{{.Name}}</b><div class="meta">{{.Start}}{{if ne .Start .End}} to {{.End}}{{end}}{{with .Note}} · {{.}}{{end}}</div></li>
+{{else}}<li class="empty">No upcoming events. Add some to <code>events.yaml</code>.</li>{{end}}
+</ul></div>
+<p class="meta">To change dates, edit <code>~/scouty/events.yaml</code> on juneserver. Scouty picks it up within a minute; no restart.</p>
+{{template "foot" .}}

@@ -1,0 +1,7 @@
+{{template "head" .}}
+<h2>Past reports</h2>
+<div class="card"><ul class="plain">
+{{range .Runs}}<li><a href="/r/{{.ID}}">{{when .Started}}</a><div class="meta">{{.Title}}</div></li>
+{{else}}<li class="empty">No reports yet.</li>{{end}}
+</ul></div>
+{{template "foot" .}}

@@ -1,65 +1,85 @@
-# levels
-# debug = -1
-# info = 0
-# warn = 1
-# error = 2
-log_level: -1
-log_to_file: true
+# Scouty settings. Restart after editing: docker compose restart scouty
+# (The watch list and the event calendar are separate files and are re-read every run.)
 
-# test mode - everything works the same way, except all network notifications
-# are blocked and nothing is written to the database. Used for testing features, bugs
-test_mode: false
+timezone: America/New_York
 
-# Add SQLite configuration
-sqlite:
-  db_path: "data/users.db" # Default path, can be overridden by SQLITE_DB_PATH env var
+# Weekend scouting (interview: Friday evening + Saturday morning).
+weekend_runs:
+  - {day: Friday, time: "18:00"}
+  - {day: Saturday, time: "09:00"}
 
-# scraper config
-scrapers:
-  ozbargain:
-    scrape_interval: 5
-    max_stored_deals: 250
-  amazon:
-    scrape_interval: 30
-    max_stored_deals: 250
-    urls:
-      - "https://au.camelcamelcamel.com/top_drops/feed?t=daily&"
-      - "https://au.camelcamelcamel.com/top_drops/feed?t=weekly&"
-    # Set target price drop percentage. Only deals that meet target sent to user
-    target_price_drop: 20
+# During a sale event in events.yaml, Scouty runs this often instead.
+event_every_hours: 3
 
-# HTTP API server (web UI backend)
-# JWT_SECRET env var must be set for security in production
-api:
-  enabled: true
-  port: 8080
-  web_url: "http://localhost:8989"  # Public URL shown in Telegram welcome messages
-  cors_origins:
-    - "http://localhost:5173"  # Vite dev server
-  jwt_expiry_hours: 24
+# Digests sent in this window arrive silently (Bark passive). Watch-list hits during events still buzz.
+quiet_hours: "22:00-08:00"
 
-# SMTP email service (for verification emails and password reset)
-# Override any field with env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
-# Leave host empty to disable email sending (links will be logged instead)
-smtp:
-  host: ""
-  port: 587
-  username: ""
-  password: ""
-  from: "KramerBot <noreply@yourdomain.com>"
+# Sources picked in the interview. Reddit needs an app key (README, "Reddit"):
+# without one, each subreddit shows as broken.
+sources:
+  slickdeals: true
+  ebay: true
+  reddit: [buildapcsales, deals, GameDeals]
 
-# notifications for android tv
-pipup:
-  enabled: false
-  username: username # Deals of this username will be sent to android tv
-  base_url: http://192.168.1.10:7979/notify # pipup url
-  duration: 10
-  media_type: video # possible options are video, image and web
-  media_uri: https://media4.giphy.com/media/hKA6krgH9ywRa/giphy.mp4
-  image_width: 200
-  position: 2
-  title_color: "#ffffff"
-  title_size: 14
-  message_color: "#ffffff"
-  message_size: 12
-  background_color: "#000000"
+# Picked in the interview but not scrapeable from juneserver today (checked 2026-12-09).
+# Shown on the report page so it's clear what isn't covered. See README TODO.
+not_built:
+  - name: Amazon deal pages (Today's Deals, Lightning)
+    why: "The page loads its deals with JavaScript; the HTML has none. Needs a headless browser, and Amazon often answers bots with a captcha."
+  - name: Woot
+    why: "Deals load with JavaScript. Woot has an official API that needs a free developer key."
+  - name: Best Buy
+    why: "Connection is cut off for non-browsers (timeout)."
+  - name: Walmart
+    why: "Redirects to its 'blocked' page."
+  - name: Target
+    why: "Deals load with JavaScript; the HTML has none."
+  - name: Newegg
+    why: "Blocked (HTTP 403)."
+
+# Scoring (0-100): real % off up to 45 points, deal-site votes up to 30 (full at hot_votes,
+# Kramerbot's "super deal" bar), price history up to 25 (lowest in 90 days), minus 20 when the
+# price is over fake_sale_margin above the 90-day low. Price errors (85%+ off a $50+ list price, or
+# "price error" in the title) get +10 and always show. 70% flagged inflated-MSRP vacuums on day one.
+# No price cap (interview: watch prices instead).
+rules:
+  hot_votes: 25
+  price_error_pct: 0.85
+  price_error_min: 50
+  fake_sale_margin: 0.10
+  min_score: 25
+
+report_hot_deals: 30   # hot deals listed on the report page
+digest_top: 3          # watch hits and hot deals named in the digest alert
+
+# Hot-deal categories (interview). A deal is in one when its title has a keyword phrase
+# (every word of the phrase), or the source's own category contains a hint.
+# Deals in none of these are left out of the report.
+categories:
+  - name: PC parts
+    keywords: [cpu, gpu, graphics card, rtx, radeon, ryzen, intel core, motherboard, ram, ddr4, ddr5, ssd, nvme, m.2, hdd, hard drive, psu, power supply, pc case, cpu cooler, aio, prebuilt, gaming pc, mechanical keyboard, gaming mouse, laptop, router, mesh wifi]
+    source_hints: [computer, cpu, gpu, ram, ssd, hdd, nvme, psu, motherboard, mobo, cooler, prebuilt, monitor, keyboard, mouse, networking]
+  - name: Phones & headphones
+    keywords: [iphone, galaxy, pixel, phone, airpods, earbuds, headphones, headset, sony wh, bose, beats, jbl, charger, power bank]
+    source_hints: [cell phone, headphone, audio, phones]
+  - name: TVs & monitors
+    keywords: [tv, oled, qled, monitor, television, projector, soundbar]
+    source_hints: [tv, television, monitor, home theater]
+  - name: Gaming (consoles, games, Valorant gear)
+    keywords: [ps5, playstation, xbox, nintendo, switch 2, steam deck, controller, valorant, gaming headset, gaming mouse, gaming keyboard, mousepad, game pass, video game]
+    source_hints: [video game, gaming, steam, gog, epic, playstation, xbox, nintendo, humble, fanatical, controller]
+  - name: Car & dash cam (for delivery work)
+    keywords: [dash cam, dashcam, car mount, phone mount, tire inflator, jump starter, car charger, motor oil, wiper, tires, obd2, car]
+    source_hints: [automotive, auto]
+  - name: Home & kitchen
+    keywords: [air fryer, instant pot, blender, coffee, vacuum, roomba, cookware, knife set, mattress, bedding, towels, kitchen, microwave, purifier]
+    source_hints: [home, kitchen, appliance, furniture]
+  - name: Clothes & shoes
+    keywords: [shoes, sneakers, boots, jacket, hoodie, jeans, shirt, socks, nike, adidas, new balance, levi]
+    source_hints: [apparel, clothing, shoes, footwear, fashion]
+  - name: Tools
+    keywords: [drill, impact driver, tool set, socket set, saw, ryobi, dewalt, milwaukee, makita, kobalt, craftsman, wrench, flashlight]
+    source_hints: [tools, hardware]
+  - name: Groceries & household
+    keywords: [paper towels, toilet paper, detergent, tide, dish soap, trash bags, coffee pods, snacks, protein, cereal, diapers, wipes]
+    source_hints: [grocery, groceries, household, health & beauty, pantry]

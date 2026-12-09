@@ -1,0 +1,96 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{{.Title}}</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--mute:#6b6862;--line:#e4e1db;--accent:#0f766e;--accent-ink:#fff;--warn:#b45309;--bad:#b91c1c;--good:#15803d;--chip:#efece6}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1e1c;--ink:#ecebe7;--mute:#a19e97;--line:#34322e;--accent:#2dd4bf;--accent-ink:#0b1514;--warn:#f59e0b;--bad:#f87171;--good:#4ade80;--chip:#2a2926}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 0}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.01em}
+nav{display:flex;gap:4px;overflow-x:auto;margin:8px -4px 0}
+nav a{padding:8px 12px;border-radius:10px 10px 0 0;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap}
+nav a.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+main{max-width:720px;margin:0 auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 40px)}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:26px 4px 10px}
+h3{margin:0 0 4px;font-size:17px}
+.meta{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px}
+.deal .t{font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}
+.price{font-size:20px;font-weight:700}
+.was{color:var(--mute);text-decoration:line-through;margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:600}
+.chip.good{color:var(--good)} .chip.bad{color:var(--bad)} .chip.warn{color:var(--warn)}
+.score{margin-left:auto;font-weight:700;font-size:13px;color:var(--mute)}
+.hist{font-size:14px;margin-top:6px;color:var(--mute)}
+.hist b{color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts form{margin:0}
+.btn,button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:15px;padding:9px 14px;border-radius:10px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.btn.primary,button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.danger{color:var(--bad)}
+.flash{background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:600}
+.banner{border-left:4px solid var(--warn)}
+.group-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 4px 8px}
+.group-h b{font-size:17px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input[type=text],input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ul.plain{list-style:none;padding:0;margin:0}
+ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
+ul.plain li:last-child{border:0}
+a{color:var(--accent)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.src{font-size:14px}
+.src .bad{color:var(--bad);font-weight:600} .src .ok{color:var(--good);font-weight:600}
+code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:14px}
+</style></head><body>
+<header><div class="brand">🔍 Scouty</div>
+<nav>
+<a href="/" {{if eq .Title "Scouty report" "Scouty"}}class="on"{{end}}>Report</a>
+<a href="/history" {{if eq .Title "Past reports"}}class="on"{{end}}>Past reports</a>
+<a href="/watch" {{if eq .Title "Watch list"}}class="on"{{end}}>Watch list</a>
+<a href="/events" {{if eq .Title "Sale events"}}class="on"{{end}}>Events</a>
+</nav></header>
+<main>
+{{if .Flash}}<div class="flash" role="status">{{.Flash}}</div>{{end}}
+{{if .Running}}<div class="flash" role="status">Scouting right now… refresh in a minute.</div>{{end}}
+{{end}}
+
+{{define "foot"}}</main></body></html>{{end}}
+
+{{define "deal"}}
+<article class="card deal" id="{{anchor .D}}">
+  <p class="t">{{if .D.PriceError}}🚨 {{end}}{{.D.Title}}</p>
+  <div class="row">
+    {{with money .D.Price}}<span class="price">{{.}}</span>{{end}}
+    {{with money .D.ListPrice}}<span class="was">{{.}}</span>{{end}}
+    {{if ge .D.PctOff 0.05}}<span class="chip good">-{{pct .D.PctOff}}%</span>{{end}}
+    <span class="score">score {{.D.Score}}</span>
+  </div>
+  <div class="row" style="margin-top:6px">
+    {{if .D.PriceError}}<span class="chip bad">Likely price error</span>{{end}}
+    {{if .D.Lowest90}}<span class="chip good">Lowest in 90 days</span>{{end}}
+    {{if .D.FakeSale}}<span class="chip warn">Fake sale: was cheaper</span>{{end}}
+    {{if .D.New}}<span class="chip">New</span>{{end}}
+    {{if gt .D.Votes 0}}<span class="chip">👍 {{.D.Votes}}</span>{{end}}
+    <span class="meta">{{.D.Source}}{{if .D.Store}} · {{.D.Store}}{{end}}{{if .D.Cats}} · {{join .D.Cats ", "}}{{end}}</span>
+  </div>
+  <div class="hist">
+    {{if gt .D.Low90 0.0}}90-day low before this: <b>{{money .D.Low90}}</b>{{with .D.Low90On}} on {{.}}{{end}}{{else if gt .D.Price 0.0}}First time Scouty has seen this price.{{end}}
+  </div>
+  <div class="acts">
+    <a class="btn primary" href="{{.D.URL}}" rel="noopener noreferrer" target="_blank">Open</a>
+    {{if ne .D.PageURL .D.URL}}<a class="btn" href="{{.D.PageURL}}" rel="noopener noreferrer" target="_blank">Thread</a>{{end}}
+    <form method="post" action="/deal"><input type="hidden" name="action" value="mute"><input type="hidden" name="key" value="{{.D.Key}}"><input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="back" value="{{.Back}}"><button>Mute</button></form>
+    <form method="post" action="/deal"><input type="hidden" name="action" value="bought"><input type="hidden" name="key" value="{{.D.Key}}"><input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="price" value="{{.D.Price}}"><input type="hidden" name="url" value="{{.D.URL}}"><input type="hidden" name="watch" value="{{.D.Watch}}"><input type="hidden" name="back" value="{{.Back}}"><button>Bought</button></form>
+  </div>
+</article>
+{{end}}

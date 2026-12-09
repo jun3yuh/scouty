@@ -1,0 +1,47 @@
+{{template "head" .}}
+{{if .Err}}<div class="flash banner"><b>Watch list file problem:</b> {{.Err}}</div>{{end}}
+<p class="meta">Keywords: any phrase, and every word of it must be in the title. Exclude: skip deals with any of these. Separate with commas. Max 0 = no limit.</p>
+{{range .Rows}}
+<div class="card">
+  <div class="row"><h3>{{.Name}}</h3>
+    {{if .Muted}}<span class="chip warn">Muted</span>{{end}}{{if .Bought}}<span class="chip good">Bought</span>{{end}}
+  </div>
+  <div class="meta">{{if .HasLo}}Lowest in 90 days: <b>{{money .Low.Price}}</b> on {{.Low.On}} · {{.Low.Title}}{{else}}No price history yet.{{end}}</div>
+  <div class="acts">
+    <form method="post" action="/watch"><input type="hidden" name="i" value="{{.I}}"><input type="hidden" name="action" value="mute"><button>{{if .Muted}}Unmute{{else}}Mute{{end}}</button></form>
+    <form method="post" action="/watch"><input type="hidden" name="i" value="{{.I}}"><input type="hidden" name="action" value="bought"><button>{{if .Bought}}Not bought{{else}}Bought{{end}}</button></form>
+  </div>
+  <details><summary>Edit</summary>
+  <form method="post" action="/watch">
+    <input type="hidden" name="i" value="{{.I}}"><input type="hidden" name="action" value="save">
+    <label>Name<input type="text" name="name" value="{{.Name}}" required></label>
+    <label>Keywords<input type="text" name="keywords" value="{{join .Keywords ", "}}" required></label>
+    <label>Exclude<input type="text" name="exclude" value="{{join .Exclude ", "}}"></label>
+    <div class="two"><label>Min $<input type="number" step="0.01" min="0" inputmode="decimal" name="min" value="{{.MinPrice}}"></label>
+    <label>Max $<input type="number" step="0.01" min="0" inputmode="decimal" name="max" value="{{.MaxPrice}}"></label></div>
+    <div class="acts"><button class="primary">Save</button></div>
+  </form>
+  <form method="post" action="/watch" onsubmit="return confirm('Remove {{.Name}}?')"><input type="hidden" name="i" value="{{.I}}"><input type="hidden" name="action" value="delete"><div class="acts"><button class="danger">Remove</button></div></form>
+  </details>
+</div>
+{{else}}<div class="card empty">Nothing on the watch list yet.</div>{{end}}
+
+<h2>Add an item</h2>
+<div class="card"><form method="post" action="/watch">
+  <input type="hidden" name="action" value="add">
+  <label>Name<input type="text" name="name" placeholder="AirPods Pro" required></label>
+  <label>Keywords<input type="text" name="keywords" placeholder="airpods pro" required></label>
+  <label>Exclude<input type="text" name="exclude" placeholder="case, refurbished"></label>
+  <div class="two"><label>Min $<input type="number" step="0.01" min="0" inputmode="decimal" name="min" value="0"></label>
+  <label>Max $<input type="number" step="0.01" min="0" inputmode="decimal" name="max" value="0"></label></div>
+  <div class="acts"><button class="primary">Add</button></div>
+</form></div>
+
+<h2>Muted and bought deals</h2>
+<div class="card"><ul class="plain">
+{{range .Hidden}}<li>{{.Title}}<div class="row meta">{{if eq .Why "bought"}}Bought{{with money .Price}} for {{.}}{{end}}{{else}}Muted{{end}} · {{.At}}
+  {{if eq .Why "muted"}}<form method="post" action="/watch" style="margin-left:auto"><input type="hidden" name="action" value="unhide"><input type="hidden" name="key" value="{{.Key}}"><button>Unmute</button></form>{{end}}</div></li>
+{{else}}<li class="meta">Nothing muted or bought.</li>{{end}}
+</ul></div>
+<p class="meta">You can also edit <code>~/scouty/data/watchlist.yaml</code> on juneserver; it's re-read every run.</p>
+{{template "foot" .}}

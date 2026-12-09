@@ -1,0 +1,26 @@
+{{template "head" .}}
+{{$back := .Back}}
+<div class="card">
+  <h3>{{if .R.Event}}{{.R.Event}} · {{end}}{{when .R.Started}}</h3>
+  <div class="meta">{{.R.Kind}} run · {{len .R.WatchHits}} watch hits · {{len .R.Hot}} hot deals{{if .R.Skipped}} · {{.R.Skipped}} skipped{{end}}{{if .R.Muted}} · {{.R.Muted}} muted{{end}}</div>
+  {{if not .Latest}}<p class="meta"><a href="/">Go to the latest report</a></p>{{end}}
+  <form method="post" action="/run" style="margin-top:10px"><button {{if .Running}}disabled{{end}}>Run now</button></form>
+</div>
+
+{{range .R.Sources}}{{if not .OK}}<div class="flash banner"><b>{{.Name}} is broken:</b> {{.Detail}}</div>{{end}}{{end}}
+
+<h2>Watch-list hits</h2>
+{{range .Groups}}
+  <div class="group-h"><b>{{.Name}}</b>{{if .HasLo}}<span class="meta">90-day low {{money .Low.Price}} · {{.Low.On}}</span>{{end}}</div>
+  {{range .Hits}}{{template "deal" (dict2 . $back)}}{{end}}
+{{else}}<div class="card empty">No watch-list hits this run.</div>{{end}}
+
+<h2>Hot deals</h2>
+{{range .Hot}}{{template "deal" (dict2 . $back)}}{{else}}<div class="card empty">No hot deals in your categories this run.</div>{{end}}
+
+<h2>Sources</h2>
+<div class="card src"><ul class="plain">
+{{range .R.Sources}}<li>{{if .OK}}<span class="ok">OK</span>{{else}}<span class="bad">Broken</span>{{end}} {{.Name}}{{if .OK}} <span class="meta">· {{.Count}} deals</span>{{else}}<div class="meta">{{.Detail}}</div>{{end}}</li>{{end}}
+{{range .NotBuilt}}<li><span class="meta">Not built</span> {{.Name}}<div class="meta">{{.Why}}</div></li>{{end}}
+</ul></div>
+{{template "foot" .}}

@@ -1,0 +1,30 @@
+# Scouty watch list. Edit here or on the Watch list page; both read this file.
+# keywords:  any of these phrases; every word of a phrase must be in the deal title.
+# exclude:   skip the deal if any of these phrases is in the title.
+# min_price / max_price: dollars; max_price 0 = no limit.
+# muted: true = ignore for now. bought: true = done, stop alerting.
+#
+# Starting list from the interview ("Ram sticks, ssds, sata hdd"). No price limits yet:
+# Scouty tracks prices so you can see how low each has been, then set limits.
+items:
+  - name: RAM sticks
+    keywords: [ddr4, ddr5, ram kit, desktop memory]
+    exclude: [dodge, ram truck, ssd, hdd, sodimm, so-dimm, ecc, phone, laptop, notebook, chromebook, macbook, elitebook, thinkpad, inspiron, desktop pc, gaming pc, mini pc, all-in-one, windows 11, win 11, w11, w11h, w11p]
+    min_price: 0
+    max_price: 0
+    muted: false
+    bought: false
+  - name: SSDs
+    keywords: [ssd, nvme]
+    exclude: [ram, intel core, core ultra, ryzen, i5, i7, i9, enclosure, adapter, case, dock, heatsink, external, portable, sas, laptop, notebook, chromebook, macbook, elitebook, thinkpad, inspiron, desktop pc, gaming pc, mini pc, all-in-one, windows 11, win 11, w11, w11h, w11p]
+    min_price: 0
+    max_price: 0
+    muted: false
+    bought: false
+  - name: SATA HDDs
+    keywords: [sata hdd, hard drive, nas drive, wd red, seagate ironwolf, seagate barracuda, wd blue hdd, exos]
+    exclude: [ram, intel core, core ultra, ryzen, i5, i7, i9, external, portable, enclosure, dock, ssd, sas, my book, easystore, elements, laptop, notebook, chromebook, macbook, elitebook, thinkpad, inspiron, desktop pc, gaming pc, mini pc, all-in-one, windows 11, win 11, w11, w11h, w11p]
+    min_price: 0
+    max_price: 0
+    muted: false
+    bought: false

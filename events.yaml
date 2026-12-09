@@ -1,0 +1,46 @@
+# Scouty sale-event calendar. Re-read every minute, no restart needed.
+# During an event Scouty checks every 3 hours (config.yaml: event_every_hours) and sends
+# watch-list hits as instant alerts. Dates are inclusive, YYYY-MM-DD, New York time.
+# Dates marked "estimate" move every year: fix them when the store announces them,
+# and add next year's dates when a year ends.
+
+events:
+  - name: After-Christmas sales
+    start: 2026-12-26
+    end: 2027-01-02
+  - name: Super Bowl TV sales
+    start: 2027-01-28
+    end: 2027-02-14
+    note: estimate (Super Bowl LXI expected Sun Feb 14, 2027)
+  - name: Presidents' Day
+    start: 2027-02-12
+    end: 2027-02-15
+  - name: Memorial Day
+    start: 2027-05-27
+    end: 2027-05-31
+  - name: 4th of July
+    start: 2027-07-01
+    end: 2027-07-05
+  - name: Prime Day (July)
+    start: 2027-07-13
+    end: 2027-07-16
+    note: estimate; Amazon announces the dates about a month ahead
+  - name: Back to school
+    start: 2027-07-23
+    end: 2027-08-15
+  - name: Labor Day
+    start: 2027-09-02
+    end: 2027-09-06
+  - name: Prime Big Deal Days (October)
+    start: 2027-10-12
+    end: 2027-10-13
+    note: estimate; Amazon announces the dates a few weeks ahead
+  - name: Black Friday week
+    start: 2027-11-22
+    end: 2027-11-28
+  - name: Cyber Monday
+    start: 2027-11-29
+    end: 2027-11-29
+  - name: After-Christmas sales
+    start: 2027-12-26
+    end: 2028-01-02

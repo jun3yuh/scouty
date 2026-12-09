@@ -1,224 +1,71 @@
-# Kramer's Deals
+# Scouty
 
-### @kramerbot
+Jay's deal scout for juneserver. It checks deal sites every Friday evening and Saturday morning, and every 3 hours during sale events. Each deal gets a score, and the best ones go to the **Scouty** Bark group as one digest per run. During events, watch-list hits are also sent right away.
 
-Live Demo https://t.me/kramerbot
+Forked from [Kramerbot](https://github.com/intothevoid/kramerbot) (MIT). Scouty keeps its idea of pluggable scrapers, SQLite deal history, vote thresholds and keyword watching. The Telegram bot, the Australian sources (OzBargain, Amazon AU via CamelCamelCamel), the React UI and the multi-user accounts are gone. The watch-list rules follow [Deals-Scraper](https://github.com/JustSxm/Deals-Scraper): keywords, words to exclude, and a min/max price per item.
 
-<img src="https://raw.githubusercontent.com/intothevoid/kramerbot/main/static/kramer-ui1.jpg" width="50%" height="50%"></img>
+## Report page
 
-<img src="https://raw.githubusercontent.com/intothevoid/kramerbot/main/static/kramer-ui2.jpg" width="50%" height="50%"></img>
+Port 8106, on the Tailscale hostname or the LAN IP set in `.env`.
 
-<img src="https://raw.githubusercontent.com/intothevoid/kramerbot/main/static/kramer-ui3.jpg" width="50%" height="50%"></img>
+It binds only to the addresses in `.env` (`BIND_HOSTS`: localhost, LAN and Tailscale IPs; copy `env.example` to start) on port 8106 (host networking, never 0.0.0.0, no port forwards). The page lists watch-list hits first, then hot deals, then source health. Each deal shows its price, the list price, the real % off, votes, its 90-day low before this run, and flags for likely price errors and fake sales. Each deal has **Open**, **Mute** and **Bought** buttons. Tabs: Past reports, Watch list (edit, mute, mark bought, undo mutes) and Events.
 
-A Telegram bot — and now a full web app — to get you the latest deals from https://www.ozbargain.com.au and https://amazon.com.au. Let Kramer watch deals so you don't have to. Giddy up!
-A Telegram bot — and now a full web app — to get you the latest deals from https://www.ozbargain.com.au and https://amazon.com.au. Let Kramer watch deals so you don't have to. Giddy up!
-A Telegram bot — and now a full web app — to get you the latest deals from https://www.ozbargain.com.au and https://amazon.com.au. Let Kramer watch deals so you don't have to. Giddy up!
+## Editing
 
-## Features
+- **Watch list:** use the Watch list tab, or edit `data/watchlist.yaml`. It's re-read every run, so no restart. On first start it's copied from `watchlist.default.yaml`.
+- **Sale-event calendar:** edit `events.yaml`. It's re-read every minute. Dates marked *estimate* (Prime Day, Prime Big Deal Days, Super Bowl) move every year; fix them when they're announced, and add next year's events as each year ends.
+- **Schedule, categories, scoring:** edit `config.yaml`, then run `docker compose restart scouty`.
 
-1. Uses Telegram Bot API for instant notifications
-2. Written in Go; deployable as a single binary or Docker container
-3. **Web UI** — sign up, manage preferences, browse deals, and link your Telegram account from a browser
-4. Subscribe to regular or top deals, or set up keyword watches via Telegram commands or the web dashboard
-5. User data is written to a SQLite database file (`data/users.db` by default)
-6. Keep track of deals already sent to avoid duplicate notifications
-7. Supports scraping www.ozbargain.com.au — Regular (all deals) and Top (25+ votes in 24h) deals
-8. Supports scraping www.amazon.com.au (via Camel Camel Camel RSS) — Top daily and weekly deals
-9. **Daily email summary** — opt-in digest of top OzBargain + Amazon Daily deals sent at 8pm (configurable timezone, defaults to `Australia/Adelaide`)
-10. Supports Android TV notifications (via Pipup)
-11. Admin announcement broadcast
+## Sources
 
-## Web UI
-
-The web interface runs at `http://localhost:8989` (or the configured port).
-
-### Pages
-
-| Route | Description |
+| Source | Status |
 |---|---|
-| `/` | Landing page |
-| `/signup` | Create an account (email + password) |
-| `/login` | Sign in |
-| `/verify-email` | Email verification landing (linked from signup email) |
-| `/forgot-password` | Request a password reset email |
-| `/reset-password` | Choose a new password (linked from reset email) |
-| `/dashboard` | Browse today's deals; manage keywords; link Telegram |
+| Slickdeals (Frontpage + Popular RSS, plus each thread page for final/list price, category, expiry) | Works |
+| eBay Deals page | Works |
+| r/buildapcsales, r/deals, r/GameDeals | Needs a Reddit app key: Reddit blocks anonymous access from juneserver (HTTP 403/429) |
+| Amazon Today's Deals / Lightning, Woot, Best Buy, Walmart, Target, Newegg | Not built: blocked or JavaScript-only (see `config.yaml` → `not_built`) |
 
-### Sign-up flow
+When a source breaks, Scouty sends one "<source> is broken" alert with the reason. It sends one "works again" alert when the source recovers. The source also shows as broken in each digest and on the page. The other sources keep running.
 
-1. Register at `/signup` — a verification email is sent immediately.
-2. Click the link in the email to verify your address and log in.
-3. Accounts that have not been verified cannot sign in.
+Slickdeals hides store links behind its own click tracker, which refuses bots. So a Slickdeals deal links to the plain store URL when the post spells one out, and otherwise to the Slickdeals thread. All other links have affiliate redirects unwrapped and tracking parameters removed. Amazon and eBay links are cut down to `/dp/<ASIN>` and `/itm/<id>`.
 
-> **Existing accounts in the database** (created before email verification was added) have `email_verified = 0` and will be blocked at login. To unblock them run:
-> ```sql
-> UPDATE web_users SET email_verified = 1;
-> ```
+### Reddit
 
-### Linking Telegram
+1. Signed in to Reddit, open https://www.reddit.com/prefs/apps and create an app of type **script**. Any name works; use `http://localhost` as the redirect URI.
+2. Put its id (the string under the app name) and its secret in `~/.config/scouty/secrets.env` as `REDDIT_CLIENT_ID=` and `REDDIT_CLIENT_SECRET=`.
+3. Run `docker compose restart scouty`.
 
-1. Sign up / log in on the web dashboard.
-2. Click **Link Telegram Account** in the sidebar.
-3. A deep link button appears — click it to open the Telegram app.
-4. The bot receives your `/start <token>` and links the accounts automatically.
-5. The dashboard updates within a few seconds.
+## Scoring
 
-## Email (SMTP)
+Score is 0–100:
 
-Email is used for three flows:
+- Real % off from the list price: up to 45 points.
+- Votes on deal sites: up to 30, full at 25 votes (Kramerbot's "super deal" bar).
+- Price history: 25 if this is the lowest price Scouty has seen in 90 days, 10 if it's never been seen, and −20 if it's more than 10% above the 90-day low. A "sale" priced above a recent low is flagged as a fake sale.
+- Likely price errors (≥85% off a $50+ list price, or "price error" in the title) get +10 and always show.
 
-| Flow | Trigger | Link destination |
-|---|---|---|
-| Email verification | New account registration | `/verify-email?token=…` |
-| Password reset | Forgot password form | `/reset-password?token=…` |
-| Daily summary | 8pm scheduler (opt-in per user) | — |
+There's no price cap. Deals outside the categories in `config.yaml` are left out.
 
-### Configuring an SMTP provider
+## Alerts
 
-Set the following variables in `kramerbot.env`:
+Alerts go through notify-relay (`NTFY_SCOUTY_URL` in `~/.config/scouty/secrets.env`, mode 600) to the **Scouty** Bark group, never ntfy.sh. Each run sends one digest, and tapping it opens that run's report. During events, each new watch-list hit also gets its own alert, once. Digests sent between 22:00 and 08:00 arrive silently.
 
-```bash
-SMTP_HOST=smtp.resend.com        # SMTP server hostname
-SMTP_PORT=587                    # STARTTLS port (use 587 for all providers)
-SMTP_USER=resend                 # Username (varies by provider)
-SMTP_PASS=re_xxxx                # Password / API key
-SMTP_FROM=KramerBot <noreply@yourdomain.com>
+## Running
+
+```sh
+docker compose up -d --build                         # build + start
+docker compose exec scouty /app/scouty run           # one run now (also the "Run now" button)
+docker compose exec scouty /app/scouty run test      # one run, digest marked TEST, no other alerts
+scripts/test.sh                                      # go vet + all tests, in a Go container
+docker logs scouty                                   # what it did
 ```
 
-**Important:** Do not use a personal `@gmail.com`, `@outlook.com`, or `@yahoo.com` address as `SMTP_FROM` when routing through a third-party relay — those domains have DMARC policies that will cause delivery failures. Use an address on a domain you control, or a sender address provided by your email service.
+`data/` (SQLite and the live watch list) is gitignored.
 
-Recommended providers:
+## TODO (later, not now)
 
-| Provider | Free tier | Notes |
-|---|---|---|
-| [Resend](https://resend.com) | 3,000/month | Use `onboarding@resend.dev` as sender without a custom domain |
-| [Mailjet](https://mailjet.com) | 6,000/month | Requires verified sender domain or address |
-| [SendGrid](https://sendgrid.com) | 100/day | `SMTP_USER=apikey`, `SMTP_PASS=<api_key>` |
-
-Set `SUMMARY_TIMEZONE` to any valid [IANA timezone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (e.g. `Australia/Sydney`, `America/New_York`). The server timezone is irrelevant — the scheduler always targets 8pm in the configured zone.
-
-Also update `api.web_url` in `config.yaml` to your public domain so links in emails point to the right place:
-
-```yaml
-api:
-  web_url: "https://yourdomain.com"
-```
-
-### Disabling email (development / testing)
-
-Leave `SMTP_HOST` empty. The bot skips sending emails and logs the verification/reset links to the console instead — copy them directly into your browser.
-
-```bash
-# Find links in container logs:
-docker logs kramerbot | grep "verify\|reset"
-```
-
-## REST API
-
-All endpoints are prefixed with `/api/v1`.
-
-### Auth (public)
-
-```
-POST /api/v1/auth/register          — Create account { email, password, display_name } → 202
-GET  /api/v1/auth/verify-email      — Verify email ?token=… → JWT
-POST /api/v1/auth/login             — Login { email, password } → JWT
-POST /api/v1/auth/logout            — Logout (client discards token)
-POST /api/v1/auth/forgot-password   — Send reset email { email }
-POST /api/v1/auth/reset-password    — Set new password { token, password }
-```
-
-### User (requires Bearer JWT)
-
-```
-GET    /api/v1/user/profile             — Current user profile
-PUT    /api/v1/user/preferences         — Update deal toggles
-GET    /api/v1/user/keywords            — List keywords
-POST   /api/v1/user/keywords            — Add keyword { keyword }
-DELETE /api/v1/user/keywords/:keyword   — Remove keyword
-POST   /api/v1/user/telegram/link       — Generate deep link token
-GET    /api/v1/user/telegram/status     — Linked status
-DELETE /api/v1/user/telegram/link       — Unlink Telegram
-```
-
-### Deals (requires Bearer JWT)
-
-```
-GET /api/v1/deals/ozbargain   ?type=good|super   &limit=50 &offset=0
-GET /api/v1/deals/amazon      ?type=daily|weekly &limit=50 &offset=0
-GET /api/v1/deals             — Combined feed
-```
-
-## Deployment
-
-Configuration is primarily managed via `config.yaml`. Sensitive values must be set via environment variables.
-
-### Environment variables
-
-```
-TELEGRAM_BOT_TOKEN=<token>           # Mandatory for bot
-TELEGRAM_BOT_USERNAME=<username>     # Used in deep link URL (without @)
-KRAMERBOT_ADMIN_PASS=<password>      # Optional — admin commands
-SQLITE_DB_PATH=<path>                # Optional — defaults to data/users.db
-JWT_SECRET=<random_32_byte_hex>      # Mandatory for web API in production
-
-# SMTP — set these to use a real mail provider (see "Email" section above)
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
-SMTP_FROM=KramerBot <noreply@yourdomain.com>
-
-# Daily summary timezone — IANA timezone name (default: Australia/Adelaide)
-SUMMARY_TIMEZONE=Australia/Adelaide
-```
-
-Generate a JWT secret:
-```bash
-openssl rand -hex 32
-```
-
-### Run locally
-
-```bash
-# Backend
-go build .
-JWT_SECRET=changeme TELEGRAM_BOT_TOKEN=<token> ./kramerbot
-
-# Frontend (separate terminal)
-cd frontend && npm run dev
-```
-
-When running locally without Docker, SMTP is not configured by default. Verification/reset links are printed to the terminal so you can copy them directly into your browser.
-
-### Using Docker Compose (recommended)
-
-1. Edit `kramerbot.env` and set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and `JWT_SECRET`.
-2. Run:
-```bash
-docker compose up -d
-```
-
-3. Open **http://localhost:8989** for the web app.
-
-### Using Docker directly
-
-```bash
-mkdir -p data
-
-docker run -d --name kramerbot \
-  --env-file ./kramerbot.env \
-  -v "$(pwd)/data:/app/data" \
-  -p 8989:8080 \
-  --restart unless-stopped \
-  kramerbot:latest
-```
-
-Note: when running without Docker Compose, wire up your own SMTP server via the `SMTP_*` env vars.
-
-### Setup Database (SQLite)
-
-The bot auto-creates `data/users.db` on first run (including the `web_users` table with email verification columns).
-No manual migration is needed.
-
-<img src="https://raw.githubusercontent.com/intothevoid/kramerbot/main/static/about.jpeg" width="50%" height="50%"></img>
+- Coupon codes for stores on the watch list.
+- Gift ideas.
+- Facebook Marketplace. Needs a logged-in account, ideally a spare one, because automated use can get it restricted.
+- Amazon US deal pages, Woot, Best Buy, Walmart, Target and Newegg. They need a headless browser or official APIs (Woot has a free developer key; eBay's Browse API would also allow watch-list searches).
+- Price-error alerts outside events (right now they're flagged and listed first, but only buzz during events when they're also watch-list hits).

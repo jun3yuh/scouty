@@ -1,36 +1,7 @@
-# Binaries for programs and plugins
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-
-# Test binary, built with `go test -c`
-*.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
-*.out
-
-# Dependency directories (remove the comment below to include it)
-# vendor/
-kramerbot
-.DS_Store
-user_store.json
-log.json
-persist/users_test.db
-persist/users.db
-persist/deals_test.db
-persist/deals.db
-users.db
-deals.db
-users_test.db
-token.env
-.aider*
-kramerbot.env
-data/users.db-wal
-data/users.db-shm
-data/users.db
-persist/sqlite/users_test.db-shm
-persist/sqlite/users_test.db-wal
-CLAUDE.md
-BLOG_POST.md
+# Scouty: runtime data (SQLite, the live watch list) never goes in git.
+/data/
+*.db
+*.db-*
+/scouty
+.env
+*.env
