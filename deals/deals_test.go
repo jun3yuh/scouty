@@ -29,6 +29,7 @@ func TestPricesFromTitle(t *testing.T) {
 		{"Galaxy S26 trade-in credit up to $800, more", 0, 0},
 		{"Kindle Scribe with gift card worth $50 at $399", 399, 0},
 		{"Trade-in deal: iPhone 16 $699", 699, 0},
+		{"gift card of at least $25 with iPad $299", 299, 0},
 		// "($X off)" adds to the price; "$P at N% off" / "$P (N% off)" divides (real 9to5Toys titles).
 		{"The palm-sized 2nd-Gen Bose SoundLink Micro Bluetooth speaker just hit a new $59 low ($70 off)", 59, 129},
 		{"Refresh your Apple Magic Mouse while it’s $63 at 37% off (Best price ever)", 63, 100},
