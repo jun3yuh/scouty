@@ -36,6 +36,8 @@ func TestPricesFromTitle(t *testing.T) {
 		{"Sam's Club Plus membership plus gift card an $80 value", 0, 0},
 		{"Apple Store gift card bonus $100 with Mac Studio", 0, 0},
 		{"Galaxy Buds 4 preorder: Samsung credit free $50 included", 0, 0},
+		{"Galaxy Z Fold 8 $1,799 plus trade-in credit", 1799, 0}, // "plus"/"and" end the after-amount match
+		{"trade-in credit for a $799 iPhone", 799, 0},           // "for" doesn't link
 		// Linking words chain, and a normal price elsewhere in the title is kept.
 		{"Galaxy Z Fold 8 $1,799 + trade-in credit as much as $1,000 and Best Buy rewards a bonus $20", 1799, 0},
 		// "($X off)" adds to the price; "$P at N% off" / "$P (N% off)" divides (real 9to5Toys titles).

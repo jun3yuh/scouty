@@ -79,12 +79,13 @@ var (
 	rePctOff  = regexp.MustCompile(`([0-9]{1,2})\s?%\s?off`)
 	reOffNext = regexp.MustCompile(`(?i)^\s*off\b`)
 	// An amount tied to a trade-in or credit, within 3 words and with no other $ amount,
-	// comma or "+" between: "$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards",
+	// comma, "+", "plus" or "and" between: "$250 off w/ trade", "$100 store credit", "$20 Best Buy rewards",
 	// "$50 gift card". It is a trade-in value or credit, never what the item costs.
 	// Or the word comes right before it, joined only by linking words ("as much as", "at
-	// least", "up to", "of", "worth", "for", "valued at", "a", "an", "bonus", "free"):
-	// "trade-in credit up to $800", "gift card worth $50", "rewards a bonus $20".
-	reTiedPrev = regexp.MustCompile(`(?i)\b(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)(?:\s+(?:as\s+much\s+as|at\s+least|up\s+to|of|worth|for|valued\s+at|an?|bonus|free))*\s+$`)
+	// least", "up to", "of", "worth", "valued at", "a", "an", "bonus", "free"): "trade-in
+	// credit up to $800", "gift card a $100 value". Not "for": "credit for a $799 iPhone".
+	reTiedPrev = regexp.MustCompile(`(?i)\b(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)(?:\s+(?:as\s+much\s+as|at\s+least|up\s+to|of|worth|valued\s+at|an?|bonus|free))*\s+$`)
+	reNextStop = regexp.MustCompile(`(?i)\s(?:plus|and)\b`)
 	reTiedNext = regexp.MustCompile(`(?i)^(?:\s+[^\s$,;+]+){0,3}?\s+(?:trade(?:-ins?)?|credit|gift\s?cards?|rewards?)\b`)
 	reParenOff = regexp.MustCompile(`(?i)\(\s*\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+off\b`)
 	rePricePct = regexp.MustCompile(`(?i)^\s*(?:at\s+|\(\s*)([1-9][0-9]?)\s?%\s?off\b`)
@@ -108,8 +109,11 @@ func ParseMoney(s string) float64 {
 func PricesFromTitle(title string) (price, list float64) {
 	after := ""
 	for _, m := range reMoney.FindAllStringSubmatchIndex(title, -1) {
-		rest := title[m[1]:]
-		if !reOffNext.MatchString(rest) && !reTiedNext.MatchString(rest) && !reTiedPrev.MatchString(title[:m[0]]) {
+		rest, next := title[m[1]:], title[m[1]:]
+		if i := reNextStop.FindStringIndex(next); i != nil {
+			next = next[:i[0]]
+		}
+		if !reOffNext.MatchString(rest) && !reTiedNext.MatchString(next) && !reTiedPrev.MatchString(title[:m[0]]) {
 			price, after = ParseMoney(title[m[0]:m[1]]), title[m[1]:]
 			break
 		}
