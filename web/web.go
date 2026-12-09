@@ -124,10 +124,18 @@ func (w *Server) showReport(rw http.ResponseWriter, r *http.Request, id int64) {
 		return
 	}
 	hidden := w.S.Store.Hidden()
+	isHidden := func(d deals.Deal) bool {
+		for _, k := range d.AllKeys() {
+			if hidden[k] != "" {
+				return true
+			}
+		}
+		return false
+	}
 	var groups []WatchGroup
 	idx := map[string]int{}
 	for _, d := range rep.WatchHits {
-		if hidden[d.Key] != "" {
+		if isHidden(d) {
 			continue
 		}
 		i, ok := idx[d.Watch]
@@ -141,7 +149,7 @@ func (w *Server) showReport(rw http.ResponseWriter, r *http.Request, id int64) {
 	}
 	var hot []deals.Deal
 	for _, d := range rep.Hot {
-		if hidden[d.Key] == "" {
+		if !isHidden(d) {
 			hot = append(hot, d)
 		}
 	}
@@ -261,23 +269,28 @@ func (w *Server) watchPost(rw http.ResponseWriter, r *http.Request) {
 
 // dealPost mutes a product or marks it bought (and its watch-list item, if it hit one).
 func (w *Server) dealPost(rw http.ResponseWriter, r *http.Request) {
-	key, title := r.FormValue("key"), r.FormValue("title")
+	r.ParseForm()
+	keys, title := r.PostForm["key"], r.FormValue("title") // a merged deal sends every site's key
 	back := r.FormValue("back")
 	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") {
 		back = "/"
 	}
-	if key == "" {
+	if len(keys) == 0 || keys[0] == "" {
 		http.Redirect(rw, r, back, http.StatusSeeOther)
 		return
 	}
 	msg := ""
 	switch r.FormValue("action") {
 	case "mute":
-		w.S.Store.Mute(key, title)
+		for _, k := range keys {
+			w.S.Store.Mute(k, title)
+		}
 		msg = "Muted. Undo on the Watch list page."
 	case "bought":
 		watch := r.FormValue("watch")
-		w.S.Store.Bought(key, title, num(r.FormValue("price")), r.FormValue("url"), watch)
+		for _, k := range keys {
+			w.S.Store.Bought(k, title, num(r.FormValue("price")), r.FormValue("url"), watch)
+		}
 		msg = "Marked bought."
 		if watch != "" {
 			w.watchM.Lock()

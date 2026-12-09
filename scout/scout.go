@@ -96,28 +96,38 @@ func (s *Scout) Run(ctx context.Context, kind string) (*store.Report, error) {
 		}
 	}
 
-	// 2. Score, match, and sort into watch-list hits and hot deals.
+	// 2. Merge the same deal across sites, score, match, and sort into watch-list hits and hot deals.
 	hidden := s.Store.Hidden()
 	seen := map[string]bool{}
+	var live []deals.Deal
+	for _, d := range all {
+		if !d.Expired && !seen[d.UID()] {
+			seen[d.UID()] = true
+			live = append(live, d)
+		}
+	}
 	bestWatch := map[string]deals.Deal{}
 	var hot []deals.Deal
-	for _, d := range all {
-		if d.Expired || seen[d.UID()] {
-			continue
-		}
-		seen[d.UID()] = true
+	for _, d := range deals.Merge(live) {
 		d.Key = deals.ProductKey(d.Title)
-		if hidden[d.Key] != "" {
+		if anyHidden(hidden, d.AllKeys()) {
 			rep.Muted++
 			continue
 		}
-		low, on := s.Store.Low90(d.Key, started)
+		low, on := 0.0, ""
+		for _, k := range d.AllKeys() { // lowest across every site's title for it
+			if l, o := s.Store.Low90(k, started); l > 0 && (low == 0 || l < low) {
+				low, on = l, o
+			}
+		}
 		deals.Score(&d, low, s.Cfg.Rules)
 		d.Low90On = on
 		d.Cats = deals.Categorize(d, s.Cfg.Categories)
-		d.New = !s.Store.Alerted(d.UID(), "digest")
-		if err := s.Store.AddPrice(d.Key, d.Price, started, d.Title, d.Source); err != nil {
-			log.Printf("price history: %v", err)
+		d.New = !s.alerted(d, "digest")
+		for _, k := range d.AllKeys() {
+			if err := s.Store.AddPrice(k, d.Price, started, d.Title, d.Source); err != nil {
+				log.Printf("price history: %v", err)
+			}
 		}
 		if w, ok := watch.FirstMatch(d); ok {
 			d.Watch = w.Name
@@ -160,14 +170,14 @@ func (s *Scout) Run(ctx context.Context, kind string) (*store.Report, error) {
 	click := s.ReportURL(rep.ID)
 	if kind == "event" {
 		for _, d := range rep.WatchHits {
-			if s.Store.Alerted(d.UID(), "instant") {
+			if s.alerted(d, "instant") {
 				continue
 			}
 			if err := s.Notify.Send(InstantAlert(d, click, rep.Event)); err != nil {
 				log.Printf("instant alert: %v", err)
 				continue
 			}
-			s.Store.MarkAlerted(d.UID(), "instant", started)
+			s.markAlerted(d, "instant", started)
 		}
 	}
 	a := Alert{Title: title, Body: DigestBody(rep, s.Cfg.DigestTop), Click: click, Priority: 3, Tags: "mag"}
@@ -181,9 +191,34 @@ func (s *Scout) Run(ctx context.Context, kind string) (*store.Report, error) {
 		return rep, fmt.Errorf("report %d saved, but the digest was not sent: %w", rep.ID, err)
 	}
 	for _, d := range Featured(rep, s.Cfg.DigestTop) {
-		s.Store.MarkAlerted(d.UID(), "digest", started)
+		s.markAlerted(d, "digest", started)
 	}
 	return rep, nil
+}
+
+// alerted is true if any site's copy of a (merged) deal was already sent.
+func (s *Scout) alerted(d deals.Deal, kind string) bool {
+	for _, u := range d.AllUIDs() {
+		if s.Store.Alerted(u, kind) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Scout) markAlerted(d deals.Deal, kind string, at time.Time) {
+	for _, u := range d.AllUIDs() {
+		s.Store.MarkAlerted(u, kind, at)
+	}
+}
+
+func anyHidden(hidden map[string]string, keys []string) bool {
+	for _, k := range keys {
+		if hidden[k] != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Scout) ReportURL(id int64) string {

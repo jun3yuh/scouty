@@ -134,6 +134,18 @@ func buildSources(cfg scout.Config, sec map[string]string) []sources.Source {
 	if cfg.Sources.Slickdeals {
 		out = append(out, sources.Slickdeals{ThreadDelay: 700 * time.Millisecond})
 	}
+	if cfg.Sources.DealNews {
+		out = append(out, sources.NewDealNews())
+	}
+	if cfg.Sources.BensBargains {
+		out = append(out, sources.NewBensBargains())
+	}
+	if cfg.Sources.DealCatcher {
+		out = append(out, sources.NewDealCatcher())
+	}
+	if cfg.Sources.NineToFive {
+		out = append(out, sources.New9to5Toys())
+	}
 	var auth *sources.RedditAuth
 	if sec["REDDIT_CLIENT_ID"] != "" && sec["REDDIT_CLIENT_SECRET"] != "" {
 		auth = &sources.RedditAuth{ID: sec["REDDIT_CLIENT_ID"], Secret: sec["REDDIT_CLIENT_SECRET"]}

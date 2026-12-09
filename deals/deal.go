@@ -37,10 +37,38 @@ type Deal struct {
 	Score      int      `json:"score"`       // 0..100
 	Watch      string   `json:"watch"`       // watch-list item it hit, if any
 	New        bool     `json:"new"`         // not featured in a digest before
+
+	// Set when the same deal was posted on several sites (see Merge).
+	Sites  []string   `json:"sites,omitempty"`  // every source it came from, this one first
+	Others []SiteLink `json:"others,omitempty"` // the other sites' pages for it
+	UIDs   []string   `json:"uids,omitempty"`   // every merged deal's UID
+	Keys   []string   `json:"keys,omitempty"`   // every merged deal's product key
 }
 
 // UID is the deal's id across all sources.
 func (d Deal) UID() string { return d.Source + ":" + d.ID }
+
+// SiteLink is another site's page for a merged deal.
+type SiteLink struct {
+	Source string `json:"source"`
+	URL    string `json:"url"`
+}
+
+// AllUIDs is every UID the deal was merged from (just its own if it wasn't merged).
+func (d Deal) AllUIDs() []string {
+	if len(d.UIDs) > 0 {
+		return d.UIDs
+	}
+	return []string{d.UID()}
+}
+
+// AllKeys is every product key the deal was merged from.
+func (d Deal) AllKeys() []string {
+	if len(d.Keys) > 0 {
+		return d.Keys
+	}
+	return []string{d.Key}
+}
 
 var (
 	reMoney   = regexp.MustCompile(`\$\s?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.[0-9]{1,2})?`)
@@ -76,6 +104,38 @@ func PricesFromTitle(title string) (price, list float64) {
 		list = 0
 	}
 	return price, list
+}
+
+var (
+	reDollarOff = regexp.MustCompile(`(?i)(?:\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+off\b|\bsave\s+\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?))`)
+	rePctOffN   = regexp.MustCompile(`(?i)\b([1-9][0-9]?)\s?%\s?off\b`)
+)
+
+// ListFromText works out a list price from deal text when a feed has no list price field:
+// "was $X" / "MSRP $X", "$X off" / "save $X" (list = price + X), or, from a title only,
+// "N% off" (list = price / (1 - N%)). 0 when it can't tell.
+func ListFromText(price float64, text string, isTitle bool) float64 {
+	if price <= 0 {
+		return 0
+	}
+	if l := reListCue.FindStringSubmatch(text); l != nil {
+		if v := ParseMoney(l[1]); v > price {
+			return v
+		}
+	}
+	if m := reDollarOff.FindStringSubmatch(text); m != nil {
+		off := ParseMoney(m[1] + m[2])
+		if off > 0 && off < price*20 {
+			return math.Round((price+off)*100) / 100
+		}
+	}
+	if isTitle {
+		if m := rePctOffN.FindStringSubmatch(text); m != nil {
+			pct, _ := strconv.Atoi(m[1])
+			return math.Round(price/(1-float64(pct)/100)*100) / 100
+		}
+	}
+	return 0
 }
 
 // Tokens lowercases text and splits it into words (keeps "m.2", "ddr5", "4k", "c++").
@@ -131,10 +191,11 @@ type Rules struct {
 	PriceErrorMin  float64 `yaml:"price_error_min"`  // ...on a list price of at least this
 	FakeSaleMargin float64 `yaml:"fake_sale_margin"` // price this much above the 90-day low = not a real sale
 	MinScore       int     `yaml:"min_score"`        // hot deals below this are left off the report
+	SitePoints     int     `yaml:"site_points"`      // per extra site that posted the same deal (up to 2 extra)
 }
 
 // DefaultRules is used for anything config.yaml leaves out.
-var DefaultRules = Rules{HotVotes: 25, PriceErrorPct: 0.70, PriceErrorMin: 40, FakeSaleMargin: 0.10, MinScore: 25}
+var DefaultRules = Rules{HotVotes: 25, PriceErrorPct: 0.70, PriceErrorMin: 40, FakeSaleMargin: 0.10, MinScore: 25, SitePoints: 8}
 
 // Score fills PctOff, Lowest90, FakeSale, PriceError and Score. low90 is the lowest price
 // seen for d.Key in the 90 days before this run (0 = no history).
@@ -171,6 +232,9 @@ func Score(d *Deal, low90 float64, r Rules) {
 	s := int(math.Round(pct + votes + hist))
 	if d.PriceError {
 		s += 10
+	}
+	if n := len(d.Sites) - 1; n > 0 { // posted on several sites: a sign it's a good deal
+		s += min(n, 2) * r.SitePoints
 	}
 	d.Score = max(0, min(100, s))
 }

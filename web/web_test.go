@@ -161,3 +161,29 @@ func TestWatchEditing(t *testing.T) {
 		t.Errorf("cross-site post: %d", r.StatusCode)
 	}
 }
+
+func TestMergedDealOnPage(t *testing.T) {
+	w, srv := setup(t)
+	d := deals.Deal{Source: "Slickdeals", ID: "1", Title: "Ransom Notes Party Game", Price: 26, Key: "ransom notes party game", Score: 60,
+		URL: "https://www.amazon.com/dp/B0ABCDEFGH", PageURL: "https://slickdeals.net/f/1",
+		Sites: []string{"Slickdeals", "DealNews", "Ben's Bargains"}, Keys: []string{"ransom notes party game", "ransom notes the ridiculous word magnet party game"},
+		Others: []deals.SiteLink{{Source: "DealNews", URL: "https://www.dealnews.com/2.html"}, {Source: "Ben's Bargains", URL: "https://bensbargains.com/bargain/x-3/"}}}
+	w.S.Store.SaveReport(&store.Report{Started: time.Now(), Kind: "manual", Hot: []deals.Deal{d}}, "t")
+	_, body := get(t, srv.URL+"/r/1")
+	for _, want := range []string{"Also on 3 sites", `href="https://www.dealnews.com/2.html"`, ">Ben&#39;s Bargains<", `name="key" value="ransom notes the ridiculous word magnet party game"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	post(t, srv.URL+"/deal", url.Values{"action": {"mute"}, "key": d.Keys, "title": {d.Title}, "back": {"/r/1"}}, "")
+	if h := w.S.Store.Hidden(); h[d.Keys[0]] != "muted" || h[d.Keys[1]] != "muted" {
+		t.Errorf("every site's key should be muted: %v", h)
+	}
+	if _, body := get(t, srv.URL+"/watch"); strings.Count(body, "Ransom Notes Party Game") != 1 {
+		t.Error("a merged mute should be listed once")
+	}
+	post(t, srv.URL+"/watch", url.Values{"action": {"unhide"}, "key": {d.Keys[1]}}, "")
+	if len(w.S.Store.Hidden()) != 0 {
+		t.Errorf("unmute should clear every site's key: %v", w.S.Store.Hidden())
+	}
+}

@@ -84,6 +84,9 @@ func line(d deals.Deal) string {
 	if d.PctOff >= 0.05 {
 		s += fmt.Sprintf(" -%d%%", int(d.PctOff*100+0.5))
 	}
+	if len(d.Sites) > 1 {
+		s += fmt.Sprintf(" [%d sites]", len(d.Sites))
+	}
 	return s
 }
 

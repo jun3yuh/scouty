@@ -21,7 +21,12 @@ It binds only to the addresses in `.env` (`BIND_HOSTS`: localhost, LAN and Tails
 | Source | Status |
 |---|---|
 | Slickdeals (Frontpage + Popular RSS, plus each thread page for final/list price, category, expiry) | Works |
+| DealNews RSS (price, retailer, category; "$X off" gives the list price; links to the DealNews page) | Works |
+| Ben's Bargains RSS (price and store from the title; store link from the post) | Works; Cloudflare guards parts of the site, so it may break now and then |
+| DealCatcher RSS (store and price from the title; links to the DealCatcher page) | Works |
+| 9to5Toys RSS (deal posts only; store link from the post, short affiliate links followed to the store) | Works |
 | eBay Deals page | Works |
+| Brad's Deals, TechBargains, Hip2Save, Dealmoon, DealsPlus | Not used (checked 2026-12-09): Brad's Deals serves a JavaScript check page; TechBargains' and Hip2Save's terms forbid robots and scraping; Dealmoon blocks juneserver (403); DealsPlus doesn't connect |
 | r/buildapcsales, r/deals, r/GameDeals | Off: needs an approved Reddit API key (see TODO) |
 | Amazon Today's Deals / Lightning, Woot, Best Buy, Walmart, Target, Newegg | Not built: blocked or JavaScript-only (see `config.yaml` → `not_built`) |
 
@@ -37,6 +42,7 @@ Score is 0–100:
 - Votes on deal sites: up to 30, full at 25 votes (Kramerbot's "super deal" bar).
 - Price history: 25 if this is the lowest price Scouty has seen in 90 days, 10 if it's never been seen, and −20 if it's more than 10% above the 90-day low. A "sale" priced above a recent low is flagged as a fake sale.
 - Likely price errors (≥85% off a $50+ list price, or "price error" in the title) get +10 and always show.
+- The same deal posted on several sites is merged into one entry that lists every site, and gets +8 per extra site (up to +16).
 
 There's no price cap. Deals outside the categories in `config.yaml` are left out.
 

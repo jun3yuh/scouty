@@ -179,8 +179,9 @@ func (s *Store) Mute(key, title string) error {
 	return err
 }
 
+// Unmute un-hides a product, along with the other sites' keys muted with it (same title).
 func (s *Store) Unmute(key string) error {
-	_, err := s.db.Exec(`DELETE FROM muted WHERE key=?`, key)
+	_, err := s.db.Exec(`DELETE FROM muted WHERE key=? OR title=(SELECT title FROM muted WHERE key=?)`, key, key)
 	return err
 }
 
@@ -221,9 +222,11 @@ func (s *Store) HiddenList() []HiddenItem {
 	}
 	defer rows.Close()
 	var out []HiddenItem
+	seen := map[string]bool{} // a merged deal is stored once per site's key: list it once
 	for rows.Next() {
 		var h HiddenItem
-		if rows.Scan(&h.Key, &h.Title, &h.Why, &h.Price, &h.At) == nil {
+		if rows.Scan(&h.Key, &h.Title, &h.Why, &h.Price, &h.At) == nil && !seen[h.Why+"\x00"+h.Title] {
+			seen[h.Why+"\x00"+h.Title] = true
 			h.At = day(h.At)
 			out = append(out, h)
 		}

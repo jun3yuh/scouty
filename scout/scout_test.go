@@ -300,3 +300,48 @@ func TestCalendarAndConfigErrors(t *testing.T) {
 		t.Errorf("watchlist.default.yaml: %v", err)
 	}
 }
+
+func TestMergedAcrossSites(t *testing.T) {
+	now := time.Date(2026, 11, 27, 15, 0, 0, 0, time.UTC) // Black Friday, daytime
+	s, r, good, bad := setup(t, now)
+	good.deals = []deals.Deal{{Source: "Slickdeals", ID: "1", Title: "Samsung 990 Pro 2TB NVMe SSD $120", Price: 120, ListPrice: 200, Votes: 5}}
+	bad.err = nil
+	bad.name = "DealNews"
+	bad.deals = []deals.Deal{{Source: "DealNews", ID: "9", Title: "Samsung 990 Pro 2TB NVMe Internal SSD for $120", Price: 120, Store: "Amazon",
+		PageURL: "https://www.dealnews.com/9.html", URL: "https://www.dealnews.com/9.html"}}
+	rep, err := s.Run(context.Background(), "event")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.WatchHits) != 1 {
+		t.Fatalf("one merged hit expected: %+v", rep.WatchHits)
+	}
+	h := rep.WatchHits[0]
+	if len(h.Sites) != 2 || len(h.Others) != 1 || h.Others[0].Source != "DealNews" {
+		t.Errorf("merged: %+v", h)
+	}
+	var instant []Alert
+	for _, a := range r.take() {
+		if a.Priority == 4 {
+			instant = append(instant, a)
+		}
+	}
+	if len(instant) != 1 || !strings.Contains(instant[0].Body, "[2 sites]") {
+		t.Errorf("one instant alert naming 2 sites: %+v", instant)
+	}
+	// Next run DealNews has more votes and leads the group: still no second instant alert.
+	bad.deals[0].Votes = 50
+	s.Run(context.Background(), "event")
+	for _, a := range r.take() {
+		if a.Priority == 4 {
+			t.Errorf("instant alert repeated after the lead site changed: %+v", a)
+		}
+	}
+	// Muting by one site's key hides the merged deal.
+	s.Store.Mute(deals.ProductKey("Samsung 990 Pro 2TB NVMe Internal SSD for $120"), "ssd")
+	rep, _ = s.Run(context.Background(), "event")
+	r.take()
+	if len(rep.WatchHits) != 0 || rep.Muted != 1 {
+		t.Errorf("muted merged deal: hits %d muted %d", len(rep.WatchHits), rep.Muted)
+	}
+}

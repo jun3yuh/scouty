@@ -83,14 +83,15 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:14px}
     {{if gt .D.Votes 0}}<span class="chip">👍 {{.D.Votes}}</span>{{end}}
     <span class="meta">{{.D.Source}}{{if .D.Store}} · {{.D.Store}}{{end}}{{if .D.Cats}} · {{join .D.Cats ", "}}{{end}}</span>
   </div>
+  {{if .D.Others}}<div class="hist">Also on {{len .D.Sites}} sites: {{range $i, $o := .D.Others}}{{if $i}}, {{end}}<a href="{{$o.URL}}" rel="noopener noreferrer" target="_blank">{{$o.Source}}</a>{{end}}</div>{{end}}
   <div class="hist">
     {{if gt .D.Low90 0.0}}90-day low before this: <b>{{money .D.Low90}}</b>{{with .D.Low90On}} on {{.}}{{end}}{{else if gt .D.Price 0.0}}First time Scouty has seen this price.{{end}}
   </div>
   <div class="acts">
     <a class="btn primary" href="{{.D.URL}}" rel="noopener noreferrer" target="_blank">Open</a>
     {{if ne .D.PageURL .D.URL}}<a class="btn" href="{{.D.PageURL}}" rel="noopener noreferrer" target="_blank">Thread</a>{{end}}
-    <form method="post" action="/deal"><input type="hidden" name="action" value="mute"><input type="hidden" name="key" value="{{.D.Key}}"><input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="back" value="{{.Back}}"><button>Mute</button></form>
-    <form method="post" action="/deal"><input type="hidden" name="action" value="bought"><input type="hidden" name="key" value="{{.D.Key}}"><input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="price" value="{{.D.Price}}"><input type="hidden" name="url" value="{{.D.URL}}"><input type="hidden" name="watch" value="{{.D.Watch}}"><input type="hidden" name="back" value="{{.Back}}"><button>Bought</button></form>
+    <form method="post" action="/deal"><input type="hidden" name="action" value="mute">{{range .D.AllKeys}}<input type="hidden" name="key" value="{{.}}">{{end}}<input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="back" value="{{.Back}}"><button>Mute</button></form>
+    <form method="post" action="/deal"><input type="hidden" name="action" value="bought">{{range .D.AllKeys}}<input type="hidden" name="key" value="{{.}}">{{end}}<input type="hidden" name="title" value="{{.D.Title}}"><input type="hidden" name="price" value="{{.D.Price}}"><input type="hidden" name="url" value="{{.D.URL}}"><input type="hidden" name="watch" value="{{.D.Watch}}"><input type="hidden" name="back" value="{{.Back}}"><button>Bought</button></form>
   </div>
 </article>
 {{end}}

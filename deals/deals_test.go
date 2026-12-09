@@ -145,3 +145,85 @@ func TestDefaultWatchList(t *testing.T) {
 		}
 	}
 }
+
+func TestListFromText(t *testing.T) {
+	cases := []struct {
+		price float64
+		text  string
+		title bool
+		want  float64
+	}{
+		{120, "This dumbbell set is $70 off at Walmart.", false, 190},
+		{26, "Save $14 on this game", false, 40},
+		{30, "Fsolis kit was $45, now $30", false, 45},
+		{63, "Magic Mouse 37% off (Best price ever)", true, 100},
+		{63, "37% off the list price", false, 0}, // percent only trusted in titles
+		{0, "$70 off", false, 0},
+	}
+	for _, c := range cases {
+		if got := ListFromText(c.price, c.text, c.title); got != c.want {
+			t.Errorf("%q: got %v want %v", c.text, got, c.want)
+		}
+	}
+}
+
+func TestMerge(t *testing.T) {
+	in := []Deal{
+		{Source: "Slickdeals", ID: "1", Title: "Ransom Notes Word Magnet Party Game $26", Price: 26, Votes: 30, Store: "amazon.com",
+			URL: "https://slickdeals.net/f/1", PageURL: "https://slickdeals.net/f/1"},
+		{Source: "DealNews", ID: "2", Title: "Ransom Notes The Ridiculous Word Magnet Party Game for $26 + free shipping w/ Prime", Price: 26, ListPrice: 40,
+			Store: "Amazon", URL: "https://www.dealnews.com/2.html", PageURL: "https://www.dealnews.com/2.html"},
+		{Source: "Ben's Bargains", ID: "3", Title: "Ransom Notes Party Game $26 at Amazon", Price: 26, Store: "Amazon",
+			URL: "https://www.amazon.com/dp/B0ABCDEFGH", PageURL: "https://bensbargains.com/bargain/x-3/"},
+		{Source: "DealNews", ID: "4", Title: "Ransom Notes Party Game Expansion for $26", Price: 26, Store: "Target", URL: "u4", PageURL: "u4"}, // other store
+		{Source: "9to5Toys", ID: "5", Title: "Samsung 990 Pro 2TB NVMe SSD $150", Price: 150, URL: "https://www.amazon.com/dp/B0BHJJ9Y77", PageURL: "p5"},
+		{Source: "eBay", ID: "6", Title: "Samsung 990 PRO 2TB M.2 internal drive", Price: 155, URL: "https://www.amazon.com/dp/B0BHJJ9Y77", PageURL: "p6"}, // same store link
+		{Source: "9to5Toys", ID: "7", Title: "Samsung 990 Pro 1TB NVMe SSD $150", Price: 150, URL: "x7", PageURL: "x7"}, // same source as 5: never merged with it
+	}
+	out := Merge(in)
+	if len(out) != 4 {
+		for _, d := range out {
+			t.Logf("%s %v", d.Title, d.Sites)
+		}
+		t.Fatalf("got %d groups, want 4", len(out))
+	}
+	g := out[0]
+	if g.Source != "Slickdeals" || len(g.Sites) != 3 || g.Sites[0] != "Slickdeals" || len(g.Others) != 2 || len(g.UIDs) != 3 || len(g.Keys) != 3 {
+		t.Errorf("game group: %+v", g)
+	}
+	if g.ListPrice != 40 || g.URL != "https://www.amazon.com/dp/B0ABCDEFGH" {
+		t.Errorf("game group should take the list price and the real store link: %v %q", g.ListPrice, g.URL)
+	}
+	if out[1].ID != "4" || len(out[1].Sites) != 0 {
+		t.Errorf("a different store should stay apart: %+v", out[1])
+	}
+	if len(out[2].Sites) != 2 || len(out[3].Sites) != 0 {
+		t.Errorf("SSD by store link: %+v / %+v", out[2].Sites, out[3].Sites)
+	}
+	r := DefaultRules
+	single, multi := Deal{Title: "x", Price: 10}, Deal{Title: "x", Price: 10, Sites: []string{"a", "b", "c", "d"}}
+	Score(&single, 0, r)
+	Score(&multi, 0, r)
+	if multi.Score-single.Score != 2*r.SitePoints {
+		t.Errorf("site points: %d vs %d", multi.Score, single.Score)
+	}
+}
+
+func TestCleanNestedReturn(t *testing.T) {
+	in := "https://www.ojrq.net/p/?return=https%3A%2F%2Fbestbuycreators.7tiv.net%2Fc%2F395630%2F2186093%2F28102%3FsubId1%3D500446603%26u%3Dhttps%253A%252F%252Fwww.bestbuy.com%252Fproduct%252Fx%252FJJGCQ8K4V9"
+	if got := CleanURL(in); got != "https://www.bestbuy.com/product/x/JJGCQ8K4V9" {
+		t.Errorf("got %q", got)
+	}
+}
+
+// Seen live 2026-12-09: a chatty 9to5Toys title and a short DealNews one, same price.
+func TestMergeChattyTitle(t *testing.T) {
+	out := Merge([]Deal{
+		{Source: "9to5Toys", ID: "1", Title: "Expand holiday décor or stuff stockings with LEGO’s Up-Scaled Santa Minifigure at $36", Price: 36},
+		{Source: "DealNews", ID: "2", Title: "LEGO Up-Scaled Santa Minifigure 761-Piece Set for $36 + free shipping", Price: 36, Store: "Amazon"},
+		{Source: "DealCatcher", ID: "3", Title: "Amazon - LEGO Star Wars Minifigure Pack $36", Price: 36, Store: "Amazon"}, // shares only "lego minifigure"
+	})
+	if len(out) != 2 || len(out[0].Sites) != 2 || out[0].Source != "DealNews" {
+		t.Errorf("got %d entries, first %+v", len(out), out[0])
+	}
+}

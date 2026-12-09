@@ -7,7 +7,7 @@ import (
 )
 
 // Query parameters that carry the real destination inside an affiliate redirect.
-var wrapParams = []string{"url", "u", "murl", "ued", "mpre", "dest", "destination", "redirect", "redirect_url", "target", "link", "u1", "r"}
+var wrapParams = []string{"url", "u", "murl", "ued", "mpre", "dest", "destination", "redirect", "redirect_url", "target", "link", "u1", "r", "return"}
 
 // Tracking / affiliate query parameters dropped from store links.
 var trackParams = map[string]bool{
@@ -19,7 +19,7 @@ var trackParams = map[string]bool{
 	"sourceid": true, "adid": true, "gclid": true, "fbclid": true, "mc_cid": true, "mc_eid": true, "ranmid": true,
 	"raneaid": true, "ransiteid": true, "ranlinkid": true, "subid": true, "subid1": true, "subid2": true,
 	"subid3": true, "ocid": true, "pd_rd_r": true, "pd_rd_w": true, "pd_rd_wg": true, "pf_rd_p": true,
-	"pf_rd_r": true, "content-id": true, "smid": true, "th": true, "psc": true, "sprefix": true, "crid": true,
+	"pf_rd_r": true, "content-id": true, "iref": true, "smid": true, "th": true, "psc": true, "sprefix": true, "crid": true,
 	"utm_source": true, "utm_medium": true, "utm_campaign": true, "utm_term": true, "utm_content": true,
 }
 

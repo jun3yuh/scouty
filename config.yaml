@@ -19,6 +19,11 @@ quiet_hours: "22:00-08:00"
 # subreddits here again once an approved Reddit API key is in the secrets file.
 sources:
   slickdeals: true
+  # Public RSS feeds, no key or account (checked 2026-12-09: current, robots.txt allows).
+  dealnews: true
+  bensbargains: true
+  dealcatcher: true
+  9to5toys: true
   ebay: true
   reddit: []
 

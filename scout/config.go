@@ -30,9 +30,13 @@ type Config struct {
 }
 
 type SourceConfig struct {
-	Slickdeals bool     `yaml:"slickdeals"`
-	Ebay       bool     `yaml:"ebay"`
-	Reddit     []string `yaml:"reddit"`
+	Slickdeals   bool     `yaml:"slickdeals"`
+	DealNews     bool     `yaml:"dealnews"`
+	BensBargains bool     `yaml:"bensbargains"`
+	DealCatcher  bool     `yaml:"dealcatcher"`
+	NineToFive   bool     `yaml:"9to5toys"`
+	Ebay         bool     `yaml:"ebay"`
+	Reddit       []string `yaml:"reddit"`
 }
 
 // NotBuilt is a source picked in the interview that Scouty can't scrape yet, shown on the page.
@@ -92,6 +96,9 @@ func (c *Config) fill() error {
 	}
 	if c.Rules.MinScore == 0 {
 		c.Rules.MinScore = d.MinScore
+	}
+	if c.Rules.SitePoints == 0 {
+		c.Rules.SitePoints = d.SitePoints
 	}
 	for _, s := range c.WeekendRuns {
 		if _, _, _, err := s.parse(); err != nil {
