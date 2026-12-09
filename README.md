@@ -22,18 +22,12 @@ It binds only to the addresses in `.env` (`BIND_HOSTS`: localhost, LAN and Tails
 |---|---|
 | Slickdeals (Frontpage + Popular RSS, plus each thread page for final/list price, category, expiry) | Works |
 | eBay Deals page | Works |
-| r/buildapcsales, r/deals, r/GameDeals | Needs a Reddit app key: Reddit blocks anonymous access from juneserver (HTTP 403/429) |
+| r/buildapcsales, r/deals, r/GameDeals | Off: needs an approved Reddit API key (see TODO) |
 | Amazon Today's Deals / Lightning, Woot, Best Buy, Walmart, Target, Newegg | Not built: blocked or JavaScript-only (see `config.yaml` → `not_built`) |
 
 When a source breaks, Scouty sends one "<source> is broken" alert with the reason. It sends one "works again" alert when the source recovers. The source also shows as broken in each digest and on the page. The other sources keep running.
 
 Slickdeals hides store links behind its own click tracker, which refuses bots. So a Slickdeals deal links to the plain store URL when the post spells one out, and otherwise to the Slickdeals thread. All other links have affiliate redirects unwrapped and tracking parameters removed. Amazon and eBay links are cut down to `/dp/<ASIN>` and `/itm/<id>`.
-
-### Reddit
-
-1. Signed in to Reddit, open https://www.reddit.com/prefs/apps and create an app of type **script**. Any name works; use `http://localhost` as the redirect URI.
-2. Put its id (the string under the app name) and its secret in `~/.config/scouty/secrets.env` as `REDDIT_CLIENT_ID=` and `REDDIT_CLIENT_SECRET=`.
-3. Run `docker compose restart scouty`.
 
 ## Scoring
 
@@ -67,5 +61,6 @@ docker logs scouty                                   # what it did
 - Coupon codes for stores on the watch list.
 - Gift ideas.
 - Facebook Marketplace. Needs a logged-in account, ideally a spare one, because automated use can get it restricted.
+- Reddit (r/buildapcsales, r/deals, r/GameDeals): the scraper is built but turned off (`reddit: []` in `config.yaml`). It needs an approved Reddit API key; Reddit's API is closed to new apps, and anonymous access is blocked from juneserver.
 - Amazon US deal pages, Woot, Best Buy, Walmart, Target and Newegg. They need a headless browser or official APIs (Woot has a free developer key; eBay's Browse API would also allow watch-list searches).
 - Price-error alerts outside events (right now they're flagged and listed first, but only buzz during events when they're also watch-list hits).

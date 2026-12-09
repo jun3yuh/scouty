@@ -14,12 +14,13 @@ event_every_hours: 3
 # Digests sent in this window arrive silently (Bark passive). Watch-list hits during events still buzz.
 quiet_hours: "22:00-08:00"
 
-# Sources picked in the interview. Reddit needs an app key (README, "Reddit"):
-# without one, each subreddit shows as broken.
+# Sources picked in the interview. Reddit (buildapcsales, deals, GameDeals) is off:
+# its API is closed to new apps, so there's no key. The scraper code stays; list
+# subreddits here again once an approved Reddit API key is in the secrets file.
 sources:
   slickdeals: true
   ebay: true
-  reddit: [buildapcsales, deals, GameDeals]
+  reddit: []
 
 # Picked in the interview but not scrapeable from juneserver today (checked 2026-12-09).
 # Shown on the report page so it's clear what isn't covered. See README TODO.
