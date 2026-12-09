@@ -62,5 +62,7 @@ docker logs scouty                                   # what it did
 - Gift ideas.
 - Facebook Marketplace. Needs a logged-in account, ideally a spare one, because automated use can get it restricted.
 - Reddit (r/buildapcsales, r/deals, r/GameDeals): the scraper is built but turned off (`reddit: []` in `config.yaml`). It needs an approved Reddit API key; Reddit's API is closed to new apps, and anonymous access is blocked from juneserver.
-- Amazon US deal pages, Woot, Best Buy, Walmart, Target and Newegg. They need a headless browser or official APIs (Woot has a free developer key; eBay's Browse API would also allow watch-list searches).
+- Amazon US deal pages, Best Buy, Walmart, Target and Newegg. They need a headless browser or official APIs.
+- Woot official API (checked 2026-12-09, skipped): the API is documented, but Woot stopped issuing developer keys on 2026-11-20 and closed its developer program "for the time being". The only alternative Woot offers is its feed through the CJ affiliate network. Revisit if key requests reopen.
+- eBay Browse API (checked 2026-12-09, skipped): free, 5,000 calls a day, client-credentials OAuth, and it would allow direct watch-list searches. But eBay limits production use of its Buy APIs to approved eBay Partner Network partners, approval isn't guaranteed, and personal apps are reportedly refused. Sandbox keys only return test listings. The eBay Deals page scraper stays in use.
 - Price-error alerts outside events (right now they're flagged and listed first, but only buzz during events when they're also watch-list hits).

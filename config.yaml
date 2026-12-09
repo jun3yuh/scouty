@@ -28,7 +28,7 @@ not_built:
   - name: Amazon deal pages (Today's Deals, Lightning)
     why: "The page loads its deals with JavaScript; the HTML has none. Needs a headless browser, and Amazon often answers bots with a captcha."
   - name: Woot
-    why: "Deals load with JavaScript. Woot has an official API that needs a free developer key."
+    why: "Deals load with JavaScript, and Woot stopped issuing API keys on 2026-11-20."
   - name: Best Buy
     why: "Connection is cut off for non-browsers (timeout)."
   - name: Walmart
