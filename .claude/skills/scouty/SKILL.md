@@ -7,7 +7,7 @@ description: Scouty, Jay's weekend and sale-event deal scout on juneserver (Go, 
 
 Scouty checks deal sites on Friday evenings and Saturday mornings, and every 3 hours during sale events. It scores every deal and saves a report. It sends one digest per run to the **Scouty** Bark group, and during events also sends instant alerts for watch-list hits.
 
-**Keep this skill current.** Whenever Scouty changes (code, config, sources, rules, paths, alerts, the Homepage tile), update this file in the same session, before you call the work done. Facts here that no longer match the repo are bugs. The file lives in the repo at `.claude/skills/scouty/SKILL.md`, and `~/.claude/skills/scouty` is a symlink to that folder, so there's one file: edit it and commit it together with the Scouty change.
+**Keep this skill current.** Whenever Scouty changes (code, config, sources, rules, paths, alerts, the Homepage tile), update this file in the same session, before you call the work done. Facts here that no longer match the repo are bugs. The file lives in the repo at `.claude/skills/scouty/SKILL.md`, and `~/.claude/skills/scouty` is a symlink to that folder, so there's one file: edit it and commit it together with the Scouty change. Safety net: the nightly skill-files backup (`~/grabber/tools/skill_files_backup.py`, cron 2:45 AM New York, jobrun job `skill-files-backup`, log `~/.local/state/skill-files-backup/backup.log`) commits and pushes this whole skill folder if a session left it uncommitted. It scans the new lines for IPs, Tailscale names and secret values first, and on a hit it doesn't commit and fails (jobrun alerts on the 2nd failure in a row): remove the value and rerun. It's a backup, not a substitute: still commit the skill with the change.
 
 ## Hard rules
 
